@@ -46,7 +46,7 @@
       <span id="typed"></span><span id="cursor"></span>
     </div>
   </div>
-  <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
+  <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" enterkeyhint="done" />
 
   <script>
     const historyEl = document.getElementById('history');
@@ -179,7 +179,7 @@
         throw new Error(`Karakter tidak dikenal: "${ch}"`);
       }
 
-      // Angka boleh diikuti suffix dan/atau % dalam urutan apa pun: 100%T, 100T%, 100 t, dll.
+      // Angka boleh diikuti suffix dan/atau % dalam urutan apa pun: 100%T, 100T%, 100 t
       const normalized = [];
       for (let k = 0; k < tokens.length; k++) {
         const t = tokens[k];
@@ -216,7 +216,7 @@
         } else if (t.type === 'paren' && t.value === '(') {
           ops.push(t); prevCanBeOperand = false;
         } else if (t.type === 'paren' && t.value === ')') {
-          while (ops.length && !(ops[ops.length - 1].type === 'paren')) output.push(ops.pop());
+          while (ops.length && ops[ops.length - 1].type !== 'paren') output.push(ops.pop());
           if (!ops.length) throw new Error('Tanda kurung ")" berlebih');
           ops.pop(); prevCanBeOperand = true;
         } else if (t.type === 'op') {
@@ -336,8 +336,7 @@ Perintah:
             if (!THEMES.includes(args[0])) { addError(`Tema "${args[0]}" tidak ada. Pilihan: ${THEMES.join(', ')}`); break; }
             setTheme(args[0]);
           } else {
-            const next = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
-            setTheme(next);
+            setTheme(THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length]);
           }
           addInfo(`Tema: ${currentTheme()}`);
           break;
@@ -350,14 +349,30 @@ Perintah:
       }
     }
 
-    // --- INPUT LOOP ---
-    function renderBuffer() { typedEl.textContent = buffer; }
+    // --- INPUT ---
+    // Semua perubahan input (keyboard desktop maupun keyboard virtual HP) lewat tiga fungsi ini.
+    function render() {
+      typedEl.textContent = buffer;
+      hiddenInput.value = buffer; // selalu disinkronkan, supaya diff di HP akurat
+    }
+
+    function addChar(ch) {
+      if (ch === ',' && buffer.endsWith(',') && lastInput) {
+        // Dua koma berturut-turut: ganti koma terakhir dengan perintah sebelumnya
+        buffer = buffer.slice(0, -1) + lastInput;
+      } else {
+        buffer += ch;
+      }
+    }
+
+    function backspace() {
+      buffer = buffer.slice(0, -1);
+    }
 
     function commitLine() {
       const text = buffer.trim();
       buffer = '';
-      hiddenInput.value = '';
-      renderBuffer();
+      render();
       if (!text) return;
 
       lastInput = text;
@@ -388,6 +403,7 @@ Perintah:
       window.scrollTo(0, document.body.scrollHeight);
     }
 
+    // Desktop: keydown menangani semuanya.
     document.addEventListener('keydown', (e) => {
       if (e.ctrlKey || e.metaKey || e.altKey) return;
 
@@ -396,34 +412,37 @@ Perintah:
         commitLine();
       } else if (e.key === 'Backspace') {
         e.preventDefault();
-        buffer = buffer.slice(0, -1);
-        renderBuffer();
+        backspace();
+        render();
       } else if (e.key === 'Escape') {
         e.preventDefault();
         buffer = '';
-        renderBuffer();
-      } else if (e.key === ',') {
-        e.preventDefault();
-        // Dua koma berturut-turut memunculkan perintah sebelumnya
-        if (buffer.endsWith(',') && lastInput) {
-          buffer = buffer.slice(0, -1) + lastInput;
-        } else {
-          buffer += ',';
-        }
-        renderBuffer();
+        render();
       } else if (e.key.length === 1) {
-        e.preventDefault();
-        buffer += e.key;
-        renderBuffer();
+        e.preventDefault(); // mencegah event input ganda
+        addChar(e.key);
+        render();
       }
     });
 
+    // HP (keyboard virtual): keydown sering bernilai "Unidentified", jadi perubahan
+    // dibaca dari nilai hiddenInput dibanding buffer.
     hiddenInput.addEventListener('input', () => {
-      if (hiddenInput.value.length > 0) {
-        buffer += hiddenInput.value;
-        hiddenInput.value = '';
-        renderBuffer();
+      const v = hiddenInput.value;
+      if (v.startsWith(buffer)) {
+        for (const ch of v.slice(buffer.length)) addChar(ch);
+      } else if (buffer.startsWith(v)) {
+        // Karakter dihapus (Backspace di keyboard virtual)
+        buffer = buffer.slice(0, v.length);
+      } else {
+        // Perubahan lain (misalnya autocorrect): ambil nilai baru apa adanya
+        buffer = v;
       }
+      if (buffer.includes('\n')) {
+        buffer = buffer.replace(/\n/g, '');
+        commitLine();
+      }
+      render();
     });
 
     document.addEventListener('click', () => hiddenInput.focus());
@@ -434,6 +453,7 @@ Perintah:
         if (THEMES.includes(saved)) setTheme(saved);
       } catch (_) {}
       addInfo('Ketik /guide untuk melihat cara pakai.');
+      render();
     });
   </script>
 </body>

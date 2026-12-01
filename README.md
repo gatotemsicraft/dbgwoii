@@ -7,3 +7,8 @@ proyek gabut ae V:
 - Cuming Soon 😈
 
 ```ywdh si```
+
+. **Clone repositori ini**
+   ```bash
+   git clone https://github.com
+   ```

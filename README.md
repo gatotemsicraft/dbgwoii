@@ -8,7 +8,6 @@ proyek gabut ae V:
 
 ```ywdh si```
 
-. **Clone repositori ini**
    ```bash
    git clone https://github.com
    ```

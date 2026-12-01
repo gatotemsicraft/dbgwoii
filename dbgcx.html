@@ -1,530 +1,630 @@
 <!DOCTYPE html>
 <html lang="id">
 <head>
-<meta charset="UTF-8">
-<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
-<title>Kalkulator Notasi Polos</title>
-
-<style>
-*{box-sizing:border-box}
-:root{
-  --bg:#fff;
-  --fg:#111;
-  --res:#0b6e4f;
-  --help:#1d4ed8;
-  --err:#b91c1c;
-  --cursor:#111;
-}
-body.dark{
-  --bg:#080c0a;
-  --fg:#e5e5e5;
-  --res:#00ff88;
-  --help:#66b5ff;
-  --err:#ff6666;
-  --cursor:#00ff88;
-}
-body.blue{
-  --bg:#07101a;
-  --fg:#cfe6ff;
-  --res:#55baff;
-  --help:#91c8ff;
-  --err:#ff7373;
-  --cursor:#55baff;
-}
-html,body{
-  margin:0;
-  padding:0;
-  width:100%;
-  min-height:100%;
-  background:var(--bg);
-  color:var(--fg);
-  font-family:monospace;
-  font-size:16px;
-  line-height:1.5;
-  transition:background .15s,color .15s;
-}
-#page{
-  padding:15px;
-  padding-bottom:30px;
-  width:100%;
-}
-.entry{margin-bottom:14px}
-.expr{
-  white-space:pre-wrap;
-  word-break:break-word;
-  color:var(--fg);
-}
-.result{
-  white-space:pre-wrap;
-  word-break:break-word;
-  color:var(--res);
-  font-weight:600;
-}
-.help{
-  white-space:pre-wrap;
-  word-break:break-word;
-  color:var(--help);
-}
-.error{
-  white-space:pre-wrap;
-  word-break:break-word;
-  color:var(--err);
-}
-.active-line{
-  display:flex;
-  align-items:baseline;
-  min-height:1.5em;
-  width:100%;
-  word-break:break-word;
-}
-#typed{
-  white-space:pre-wrap;
-  word-break:break-word;
-}
-#cursor{
-  display:inline-block;
-  width:8px;
-  height:1.15em;
-  background:var(--cursor);
-  margin-left:1px;
-  vertical-align:text-bottom;
-  animation:blink 1s step-end infinite;
-  flex-shrink:0;
-}
-@keyframes blink{50%{opacity:0}}
-
-/* Input Android */
-#hidden-input{
-  position:fixed;
-  left:0;
-  bottom:0;
-  width:2px;
-  height:2px;
-  opacity:.01;
-  font-size:16px;
-  color:transparent;
-  background:transparent;
-  border:0;
-  padding:0;
-  z-index:10;
-  pointer-events:auto;
-}
-</style>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Kalkulator Notasi Polos</title>
+  <style>
+    * {
+      box-sizing: border-box;
+    }
+    html, body {
+      margin: 0;
+      padding: 0;
+      min-height: 100%;
+      background: #ffffff;
+      color: #111111;
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
+      font-size: 16px;
+      line-height: 1.5;
+      cursor: text;
+    }
+    #page {
+      padding: 24px;
+      max-width: 900px;
+    }
+    .entry {
+      margin-bottom: 14px;
+    }
+    .expr {
+      color: #111111;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .result {
+      color: #0b6e4f;
+      font-weight: 600;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .error {
+      color: #b91c1c;
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    .active-line {
+      display: inline-flex;
+      align-items: baseline;
+      flex-wrap: wrap;
+      min-height: 1.5em;
+    }
+    #typed {
+      white-space: pre-wrap;
+      word-break: break-word;
+    }
+    #cursor {
+      display: inline-block;
+      width: 8px;
+      height: 1.15em;
+      background: #111111;
+      margin-left: 1px;
+      vertical-align: text-bottom;
+      animation: blink 1s step-end infinite;
+    }
+    @keyframes blink {
+      50% { opacity: 0; }
+    }
+    #hidden-input {
+      position: fixed;
+      opacity: 0;
+      pointer-events: none;
+      left: -9999px;
+    }
+  </style>
 </head>
-
 <body>
-<div id="page">
-  <div id="history"></div>
-  <div class="active-line">
-    <span id="typed"></span>
-    <span id="cursor"></span>
+  <div id="page">
+    <div id="history"></div>
+    <div class="active-line">
+      <span id="typed"></span><span id="cursor"></span>
+    </div>
   </div>
-</div>
+  <input id="hidden-input" type="text" autocomplete="off" autocorrect="off" autocapitalize="off" spellcheck="false" />
 
-<input id="hidden-input"
-type="text"
-autocomplete="off"
-autocorrect="off"
-autocapitalize="off"
-spellcheck="false"
-enterkeyhint="send">
+  <script>
+    const historyEl = document.getElementById('history');
+    const typedEl = document.getElementById('typed');
+    const hiddenInput = document.getElementById('hidden-input');
 
-<script>
-const historyEl=document.getElementById('history');
-const typedEl=document.getElementById('typed');
-const hiddenInput=document.getElementById('hidden-input');
+    let buffer = '';
 
-let buffer='';
+    // --- BIG NUM ENGINE: m * 10^e (menghindari batas 1.79e308 / Infinity) ---
+    class BigNum {
+      constructor(m, e = 0) {
+        if (!Number.isFinite(m) || !Number.isFinite(e)) {
+          throw new Error('Angka di luar batas');
+        }
+        if (m === 0) {
+          this.m = 0;
+          this.e = 0;
+          return;
+        }
+        const shift = Math.floor(Math.log10(Math.abs(m)));
+        this.m = m / Math.pow(10, shift);
+        this.e = e + shift;
 
-const HELP_TEXT=[
-'KALKULATOR NOTASI POLOS',
-'',
-'Operator : + - * / ^ ** ( )',
-'Desimal  : 1,5 atau 1.5',
-'Suffix   : k, m, b, t, aa, ab, ac, dst.',
-'Persen   : 50% = 0,5',
-'Pangkat  : 2^10, ², ³',
-'',
-'COMMAND:',
-'/?         = daftar command',
-'/? guide    = panduan',
-'/? theme    = daftar tema',
-'/guide     = panduan',
-'/theme 1  = tema gelap hijau',
-'/theme 2  = tema biru',
-'/theme 3  = tema putih',
-'/clear    = hapus riwayat',
-'',
-'Enter = hitung',
-'Backspace = hapus karakter',
-'Esc = hapus baris'
+        // Rapikan presisi floating point kecil
+        if (Math.abs(this.m) >= 10) {
+          this.m /= 10;
+          this.e += 1;
+        } else if (Math.abs(this.m) < 1 && this.m !== 0) {
+          this.m *= 10;
+          this.e -= 1;
+        }
+      }
+
+      static fromNumber(num) {
+        return new BigNum(num, 0);
+      }
+
+      toNumber() {
+        if (this.m === 0) return 0;
+        if (this.e > 308) return this.m > 0 ? Infinity : -Infinity;
+        if (this.e < -324) return 0;
+        return this.m * Math.pow(10, this.e);
+      }
+
+      neg() {
+        return new BigNum(-this.m, this.e);
+      }
+
+      add(other) {
+        if (this.m === 0) return new BigNum(other.m, other.e);
+        if (other.m === 0) return new BigNum(this.m, this.e);
+
+        const diff = this.e - other.e;
+        if (Math.abs(diff) > 16) {
+          return diff > 0 ? new BigNum(this.m, this.e) : new BigNum(other.m, other.e);
+        }
+
+        if (diff >= 0) {
+          const sumM = this.m + other.m / Math.pow(10, diff);
+          return new BigNum(sumM, this.e);
+        } else {
+          const sumM = this.m / Math.pow(10, -diff) + other.m;
+          return new BigNum(sumM, other.e);
+        }
+      }
+
+      sub(other) {
+        return this.add(other.neg());
+      }
+
+      mul(other) {
+        if (this.m === 0 || other.m === 0) return new BigNum(0, 0);
+        return new BigNum(this.m * other.m, this.e + other.e);
+      }
+
+      div(other) {
+        if (other.m === 0) throw new Error('Pembagian dengan nol');
+        if (this.m === 0) return new BigNum(0, 0);
+        return new BigNum(this.m / other.m, this.e - other.e);
+      }
+
+      pow(other) {
+        if (this.m === 0) {
+          const expNum = other.toNumber();
+          if (expNum === 0) return new BigNum(1, 0);
+          if (expNum < 0) throw new Error('0 pangkat negatif');
+          return new BigNum(0, 0);
+        }
+        // Pangkatkan (m * 10^e)^p = (m^p) * 10^(e * p)
+        // Gunakan log10 agar aman untuk pangkat besar juga
+        const p = other.toNumber();
+        if (!Number.isFinite(p)) throw new Error('Pangkat terlalu besar');
+        if (this.m < 0 && !Number.isInteger(p)) {
+          throw new Error('Bilangan negatif dipangkatkan pecahan');
+        }
+        const sign = (this.m < 0 && Math.abs(p) % 2 === 1) ? -1 : 1;
+        const absM = Math.abs(this.m);
+        const totalLog10 = p * (this.e + Math.log10(absM));
+        const intPow = Math.floor(totalLog10);
+        const frac = totalLog10 - intPow;
+        return new BigNum(sign * Math.pow(10, frac), intPow);
+      }
+    }
+
+    // --- SUFFIX ENGINE ---
+    const fixedSuffixes = [
+      ['k', 3],
+      ['m', 6],
+      ['b', 9],
+      ['t', 12]
+    ];
+
+    function indexToAlphaSuffix(idx) {
+      let n = idx + 1;
+      let label = '';
+      while (n > 0) {
+        const rem = (n - 1) % 26;
+        label = String.fromCharCode(97 + rem) + label;
+        n = Math.floor((n - 1) / 26);
+      }
+      return label;
+    }
+
+    function alphaSuffixToIndex(str) {
+      let idx = 0;
+      for (let i = 0; i < str.length; i++) {
+        const code = str.charCodeAt(i) - 97;
+        if (code < 0 || code > 25) return null;
+        idx = idx * 26 + (code + 1);
+      }
+      return idx - 1;
+    }
+
+    function getSuffixPower(suf) {
+      const s = suf.toLowerCase();
+      for (const [key, pow] of fixedSuffixes) {
+        if (s === key) return pow;
+      }
+      const alphaIdx = alphaSuffixToIndex(s);
+      if (alphaIdx === null) return null;
+      return 15 + alphaIdx * 3;
+    }
+
+    function powerToSuffix(power) {
+      for (const [key, pow] of fixedSuffixes) {
+        if (power === pow) return key;
+      }
+      if (power >= 15 && power % 3 === 0) {
+        const alphaIdx = (power - 15) / 3;
+        return indexToAlphaSuffix(alphaIdx);
+      }
+      return null;
+    }
+
+    // --- PARSER & EVALUATOR BERBASIS BigNum ---
+    function tokenize(expr) {
+      const tokens = [];
+      let i = 0;
+      while (i < expr.length) {
+        const ch = expr[i];
+        if (/\s/.test(ch)) {
+          i++;
+          continue;
+        }
+        if (/[0-9.]/.test(ch)) {
+          let numStr = '';
+          while (i < expr.length && /[0-9.]/.test(expr[i])) {
+            numStr += expr[i++];
+          }
+          const val = Number(numStr);
+          if (Number.isNaN(val)) throw new Error(`Angka tidak valid: "${numStr}"`);
+          tokens.push({ type: 'num', value: BigNum.fromNumber(val) });
+          continue;
+        }
+        if (/[a-zA-Z]/.test(ch)) {
+          let sufStr = '';
+          while (i < expr.length && /[a-zA-Z]/.test(expr[i])) {
+            sufStr += expr[i++];
+          }
+          tokens.push({ type: 'suf', value: sufStr });
+          continue;
+        }
+        if (ch === '%') {
+          tokens.push({ type: 'pct' });
+          i++;
+          continue;
+        }
+        if (ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '^') {
+          if (ch === '*' && expr[i + 1] === '*') {
+            tokens.push({ type: 'op', value: '^' });
+            i += 2;
+          } else {
+            tokens.push({ type: 'op', value: ch });
+            i++;
+          }
+          continue;
+        }
+        if (ch === '(' || ch === ')') {
+          tokens.push({ type: 'paren', value: ch });
+          i++;
+          continue;
+        }
+        throw new Error(`Karakter tidak dikenal: "${ch}"`);
+      }
+
+      // Gabungkan angka diikuti suffix (misal: 1.53 lalu "t" -> 1.53 * 10^12)
+      // dan angka diikuti "%" -> angka / 100
+      const normalized = [];
+      for (let k = 0; k < tokens.length; k++) {
+        const t = tokens[k];
+        if (t.type === 'num' && k + 1 < tokens.length && tokens[k + 1].type === 'suf') {
+          const pow = getSuffixPower(tokens[k + 1].value);
+          if (pow === null) throw new Error(`Suffix tidak dikenal: "${tokens[k + 1].value}"`);
+          const scaled = t.value.mul(new BigNum(1, pow));
+          normalized.push({ type: 'num', value: scaled });
+          k++;
+        } else if (t.type === 'num' && k + 1 < tokens.length && tokens[k + 1].type === 'pct') {
+          normalized.push({ type: 'num', value: t.value.div(BigNum.fromNumber(100)) });
+          k++;
+        } else {
+          normalized.push(t);
+        }
+      }
+
+      return normalized;
+    }
+
+    // Shunting-yard ke RPN
+    function toRPN(tokens) {
+      const output = [];
+      const ops = [];
+      const prec = {
+        'u+': 4,
+        'u-': 4,
+        '^': 3,
+        '*': 2,
+        '/': 2,
+        '+': 1,
+        '-': 1
+      };
+      const rightAssoc = new Set(['u+', 'u-', '^']);
+
+      let prevCanBeOperand = false;
+
+      for (let i = 0; i < tokens.length; i++) {
+        const t = tokens[i];
+        if (t.type === 'num') {
+          output.push(t);
+          prevCanBeOperand = true;
+        } else if (t.type === 'paren' && t.value === '(') {
+          ops.push(t);
+          prevCanBeOperand = false;
+        } else if (t.type === 'paren' && t.value === ')') {
+          while (ops.length > 0 && !(ops[ops.length - 1].type === 'paren' && ops[ops.length - 1].value === '(')) {
+            output.push(ops.pop());
+          }
+          if (ops.length === 0) throw new Error('Tanda kurung ")" berlebih');
+          ops.pop(); // buang "("
+          prevCanBeOperand = true;
+        } else if (t.type === 'op') {
+          let opSym = t.value;
+          if (!prevCanBeOperand) {
+            if (opSym === '-') opSym = 'u-';
+            else if (opSym === '+') opSym = 'u+';
+            else throw new Error(`Operator "${opSym}" tidak valid di posisi tersebut`);
+          }
+          while (ops.length > 0) {
+            const top = ops[ops.length - 1];
+            if (top.type === 'paren') break;
+            const pTop = prec[top.value];
+            const pCur = prec[opSym];
+            if ((!rightAssoc.has(opSym) && pTop >= pCur) || (rightAssoc.has(opSym) && pTop > pCur)) {
+              output.push(ops.pop());
+            } else {
+              break;
+            }
+          }
+          ops.push({ type: 'op', value: opSym });
+          prevCanBeOperand = false;
+        } else {
+          throw new Error('Token tidak terduga');
+        }
+      }
+
+      while (ops.length > 0) {
+        const top = ops.pop();
+        if (top.type === 'paren') throw new Error('Tanda kurung "(" belum ditutup');
+        output.push(top);
+      }
+
+      return output;
+    }
+
+    function evalRPN(rpn) {
+      const stack = [];
+      for (const t of rpn) {
+        if (t.type === 'num') {
+          stack.push(t.value);
+        } else if (t.type === 'op') {
+          if (t.value === 'u+') {
+            if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
+          } else if (t.value === 'u-') {
+            if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
+            stack.push(stack.pop().neg());
+          } else {
+            if (stack.length < 2) throw new Error('Ekspresi tidak lengkap');
+            const b = stack.pop();
+            const a = stack.pop();
+            if (t.value === '+') stack.push(a.add(b));
+            else if (t.value === '-') stack.push(a.sub(b));
+            else if (t.value === '*') stack.push(a.mul(b));
+            else if (t.value === '/') stack.push(a.div(b));
+            else if (t.value === '^') stack.push(a.pow(b));
+          }
+        }
+      }
+      if (stack.length !== 1) throw new Error('Ekspresi tidak valid');
+      return stack[0];
+    }
+
+    function formatBigNum(bn) {
+      if (bn.m === 0) return '0';
+      const sign = bn.m < 0 ? '-' : '';
+      const absM = Math.abs(bn.m);
+      const exp = bn.e;
+
+      // Angka di bawah 1000
+      if (exp < 3 && exp >= -3) {
+        const raw = absM * Math.pow(10, exp);
+        const rounded = Math.round(raw * 1e6) / 1e6;
+        return sign + String(rounded).replace('.', ',');
+      }
+
+      // Cari kelipatan 3 terbesar <= exp
+      const power = Math.floor(exp / 3) * 3;
+      const suf = powerToSuffix(power);
+      if (suf) {
+        const scaledM = absM * Math.pow(10, exp - power);
+        const formatted = Number(scaledM.toPrecision(4));
+        return `${sign}${String(formatted).replace('.', ',')}${suf}`;
+      }
+
+      // Fallback notasi ilmiah jika sangat kecil
+      const formattedM = Number(absM.toPrecision(4));
+      return `${sign}${String(formattedM).replace('.', ',')}e${exp}`;
+    }
+
+    function commitLine() {
+ㅤㅤㅤㅤ// --- COMMAND SYSTEM ---
+const GUIDE_TEXT = [
+  'KALKULATOR NOTASI POLOS - GUIDE',
+  '',
+  'Contoh operasi:',
+  '100+200',
+  '50*20',
+  '2^10',
+  '10T+5B',
+  '(100+200)*2',
+  '50%',
+  '',
+  'SUFFIX:',
+  'K = Thousand (10^3)',
+  'M = Million (10^6)',
+  'B = Billion (10^9)',
+  'T = Trillion (10^12)',
+  'aa, ab, ac, dst = suffix lanjutan',
+  '',
+  'Enter = Hitung',
+  'Backspace = Hapus karakter',
+  'Esc = Hapus input'
 ].join('\n');
 
-const THEME_TEXT=[
-'TEMA:',
-'/theme 1 = hitam hijau',
-'/theme 2 = biru gelap',
-'/theme 3 = putih original'
+const COMMAND_TEXT = [
+  'COMMAND LIST',
+  '',
+  '/guide     - Tutorial kalkulator',
+  '/theme    - Pengaturan tema',
+  '/clear    - Hapus riwayat',
+  '',
+  '/? guide   - Tampilkan tutorial',
+  '/? theme  - Tampilkan daftar tema'
 ].join('\n');
 
-class BigNum{
-constructor(m,e=0){
- if(!Number.isFinite(m)||!Number.isFinite(e))
-  throw Error('Angka di luar batas perhitungan');
- if(m===0){this.m=0;this.e=0;return}
- const shift=Math.floor(Math.log10(Math.abs(m)));
- this.m=m/Math.pow(10,shift);
- this.e=e+shift;
-}
-static fromNumber(n){return new BigNum(n,0)}
-neg(){return new BigNum(-this.m,this.e)}
-add(o){
- if(!this.m)return new BigNum(o.m,o.e);
- if(!o.m)return new BigNum(this.m,this.e);
- const d=this.e-o.e;
- if(Math.abs(d)>16)return d>0?new BigNum(this.m,this.e):new BigNum(o.m,o.e);
- return d>=0
- ?new BigNum(this.m+o.m/10**d,this.e)
- :new BigNum(this.m/10**(-d)+o.m,o.e);
-}
-sub(o){return this.add(o.neg())}
-mul(o){return !this.m||!o.m?new BigNum(0):new BigNum(this.m*o.m,this.e+o.e)}
-div(o){
- if(!o.m)throw Error('Tidak bisa membagi dengan nol');
- return !this.m?new BigNum(0):new BigNum(this.m/o.m,this.e-o.e);
-}
-pow(o){
- if(!this.m){
-  const p=o.toNumber();
-  if(p===0)return new BigNum(1);
-  if(p<0)throw Error('Nol tidak bisa dipangkatkan negatif');
-  return new BigNum(0);
- }
- const p=o.toNumber();
- if(!Number.isFinite(p))throw Error('Pangkat terlalu besar');
- if(this.m<0&&!Number.isInteger(p))throw Error('Pangkat pecahan untuk angka negatif tidak didukung');
- const sign=this.m<0&&Math.abs(p)%2===1?-1:1;
- const log=p*(this.e+Math.log10(Math.abs(this.m)));
- const e=Math.floor(log);
- return new BigNum(sign*10**(log-e),e);
-}
-toNumber(){
- if(!this.m)return 0;
- if(this.e>308)return this.m>0?Infinity:-Infinity;
- if(this.e< -324)return 0;
- return this.m*10**this.e;
-}
+const THEME_TEXT = [
+  'THEME LIST',
+  '',
+  '/theme 1 - Dark Terminal',
+  'Tema hitam dengan teks hijau.',
+  '',
+  '/theme 2 - Blue Terminal',
+  'Tema gelap dengan teks biru.',
+  '',
+  '/theme 3 - Original',
+  'Tema putih bawaan.'
+].join('\n');
+
+function showCommand(text, content, colorClass = 'help') {
+  const entry = document.createElement('div');
+  entry.className = 'entry';
+
+  const expr = document.createElement('div');
+  expr.className = 'expr';
+  expr.textContent = text;
+
+  const output = document.createElement('div');
+  output.className = colorClass;
+  output.textContent = content;
+
+  entry.appendChild(expr);
+  entry.appendChild(output);
+  historyEl.appendChild(entry);
+
+  window.scrollTo(0, document.body.scrollHeight);
 }
 
-const fixedSuffixes=[['k',3],['m',6],['b',9],['t',12]];
+function handleCommand(text) {
+  const cmd = text.trim().toLowerCase();
 
-function indexToAlphaSuffix(idx){
- let n=idx+1,s='';
- while(n>0){
-  let r=(n-1)%26;
-  s=String.fromCharCode(97+r)+s;
-  n=Math.floor((n-1)/26);
- }
- return s;
-}
-function alphaSuffixToIndex(s){
- let n=0;
- for(let i=0;i<s.length;i++){
-  let c=s.charCodeAt(i)-97;
-  if(c<0||c>25)return null;
-  n=n*26+c+1;
- }
- return n-1;
-}
-function getSuffixPower(s){
- s=s.toLowerCase();
- for(const [k,p] of fixedSuffixes)if(s===k)return p;
- const i=alphaSuffixToIndex(s);
- return i===null?null:15+i*3;
-}
-function powerToSuffix(p){
- for(const [k,n] of fixedSuffixes)if(p===n)return k;
- if(p>=15&&p%3===0)return indexToAlphaSuffix((p-15)/3);
- return null;
-}
-
-function tokenize(expr){
- const tokens=[];
- let i=0;
- while(i<expr.length){
-  const c=expr[i];
-  if(/\s/.test(c)){i++;continue}
-  if(/[0-9.]/.test(c)){
-   let s='',dots=0;
-   while(i<expr.length&&/[0-9.]/.test(expr[i])){
-    if(expr[i]==='.')dots++;
-    s+=expr[i++];
-   }
-   if(dots>1||s==='.'){
-    throw Error('Format angka salah: '+s);
-   }
-   const n=Number(s);
-   if(!Number.isFinite(n))throw Error('Angka tidak valid');
-   tokens.push({type:'num',value:BigNum.fromNumber(n)});
-   continue;
+  if (cmd === '/?') {
+    showCommand(text, COMMAND_TEXT);
+    return true;
   }
-  if(/[a-zA-Z]/.test(c)){
-   let s='';
-   while(i<expr.length&&/[a-zA-Z]/.test(expr[i]))s+=expr[i++];
-   tokens.push({type:'suf',value:s});
-   continue;
+
+  if (cmd === '/guide' || cmd === '/? guide') {
+    showCommand(text, GUIDE_TEXT);
+    return true;
   }
-  if(c==='%'){tokens.push({type:'pct'});i++;continue}
-  if('+-*/^'.includes(c)){
-   if(c==='*'&&expr[i+1]==='*'){
-    tokens.push({type:'op',value:'^'});i+=2;
-   }else{
-    tokens.push({type:'op',value:c});i++;
-   }
-   continue;
+
+  if (cmd === '/? theme') {
+    showCommand(text, THEME_TEXT);
+    return true;
   }
-  if(c==='('||c===')'){tokens.push({type:'paren',value:c});i++;continue}
-  throw Error('Simbol tidak didukung: '+c);
- }
 
- const norm=[];
- for(let k=0;k<tokens.length;k++){
-  const t=tokens[k];
-  if(t.type==='num'){
-   let v=t.value;
-   while(k+1<tokens.length){
-    const nx=tokens[k+1];
-    if(nx.type==='suf'){
-     const p=getSuffixPower(nx.value);
-     if(p===null)throw Error('Suffix tidak dikenal: '+nx.value);
-     v=v.mul(new BigNum(1,p));k++;
-    }else if(nx.type==='pct'){
-     v=v.div(BigNum.fromNumber(100));k++;
-    }else break;
-   }
-   norm.push({type:'num',value:v});
-  }else if(t.type==='suf'){
-   throw Error('Suffix harus setelah angka');
-  }else if(t.type==='pct'){
-   const prev=norm[norm.length-1];
-   if(prev&&prev.type==='paren'&&prev.value===')'){
-    norm.push({type:'op',value:'/'});
-    norm.push({type:'num',value:BigNum.fromNumber(100)});
-   }else throw Error('% harus setelah angka atau kurung');
-  }else norm.push(t);
- }
-
- const out=[];
- for(let k=0;k<norm.length;k++){
-  const cur=norm[k],prev=out[out.length-1];
-  if(prev&&(
-   (prev.type==='num'&&cur.type==='paren'&&cur.value==='(')||
-   (prev.type==='paren'&&prev.value===')'&&cur.type==='paren'&&cur.value==='(')||
-   (prev.type==='paren'&&prev.value===')'&&cur.type==='num')
-  ))out.push({type:'op',value:'*'});
-  out.push(cur);
- }
- return out;
-}
-
-function toRPN(ts){
- if(!ts.length)throw Error('Ekspresi kosong');
- const out=[],ops=[];
- const prec={'u+':4,'u-':4,'^':3,'*':2,'/':2,'+':1,'-':1};
- const right=new Set(['u+','u-','^']);
- let operand=false,last=null;
- for(const t of ts){
-  if(t.type==='num'){out.push(t);operand=true;last=null}
-  else if(t.type==='paren'&&t.value==='('){ops.push(t);operand=false;last=null}
-  else if(t.type==='paren'&&t.value===')'){
-   if(!operand&&last)throw Error('Operator '+last+' belum lengkap');
-   while(ops.length&&!(ops[ops.length-1].type==='paren'&&ops[ops.length-1].value==='('))out.push(ops.pop());
-   if(!ops.length)throw Error('Kurung tutup berlebih');
-   ops.pop();operand=true;last=null;
+  if (cmd === '/theme 1') {
+    document.body.className = 'dark';
+    showCommand(text, 'Dark Terminal aktif', 'result');
+    return true;
   }
-  else if(t.type==='op'){
-   let s=t.value;
-   if(!operand){
-    if(s==='-')s='u-';
-    else if(s==='+')s='u+';
-    else if(last)throw Error('Operator berurutan: '+last+' dan '+s);
-    else throw Error('Operator tidak tepat');
-   }
-   while(ops.length){
-    const top=ops[ops.length-1];
-    if(top.type==='paren')break;
-    const a=prec[top.value],b=prec[s];
-    if((!right.has(s)&&a>=b)||(right.has(s)&&a>b))out.push(ops.pop());
-    else break;
-   }
-   ops.push({type:'op',value:s});operand=false;last=t.value;
+
+  if (cmd === '/theme 2') {
+    document.body.className = 'blue';
+    showCommand(text, 'Blue Terminal aktif', 'result');
+    return true;
   }
- }
- if(!operand&&last)throw Error('Ekspresi berakhir dengan operator '+last);
- while(ops.length){
-  const t=ops.pop();
-  if(t.type==='paren')throw Error('Kurung belum ditutup');
-  out.push(t);
- }
- return out;
-}
 
-function evalRPN(ts){
- const st=[];
- for(const t of ts){
-  if(t.type==='num')st.push(t.value);
-  else if(t.type==='op'){
-   if(t.value==='u+')continue;
-   if(t.value==='u-'){
-    if(!st.length)throw Error('Operand kurang');
-    st.push(st.pop().neg());continue;
-   }
-   if(st.length<2)throw Error('Operand kurang');
-   const b=st.pop(),a=st.pop();
-   switch(t.value){
-    case '+':st.push(a.add(b));break;
-    case '-':st.push(a.sub(b));break;
-    case '*':st.push(a.mul(b));break;
-    case '/':st.push(a.div(b));break;
-    case '^':st.push(a.pow(b));break;
-   }
+  if (cmd === '/theme 3') {
+    document.body.className = '';
+    showCommand(text, 'Original Theme aktif', 'result');
+    return true;
   }
- }
- if(st.length!==1)throw Error('Susunan ekspresi tidak valid');
- return st[0];
+
+  if (cmd === '/clear') {
+    historyEl.innerHTML = '';
+    return true;
+  }
+
+  if (cmd.startsWith('/')) {
+    showCommand(text, 'Command tidak dikenal. Ketik /?', 'error');
+    return true;
+  }
+
+  return false;
 }
-
-function formatBigNum(n){
- if(!n.m)return '0';
- const sign=n.m<0?'-':'';
- const m=Math.abs(n.m),e=n.e;
- if(e<3&&e>=-3){
-  const v=Math.round(m*10**e*1e6)/1e6;
-  return sign+String(v).replace('.',',');
- }
- const p=Math.floor(e/3)*3,s=powerToSuffix(p);
- if(s){
-  const v=Number((m*10**(e-p)).toPrecision(4));
-  return sign+String(v).replace('.',',')+s;
- }
- return sign+Number(m.toPrecision(4))+'e'+e;
-}
-
-function renderBuffer(){
- typedEl.textContent=buffer;
-}
-
-function addEntry(expr,result,type){
- const entry=document.createElement('div');
- entry.className='entry';
- const a=document.createElement('div');
- a.className='expr';
- a.textContent=expr;
- const b=document.createElement('div');
- b.className=type;
- b.textContent=result;
- entry.append(a,b);
- historyEl.appendChild(entry);
- window.scrollTo(0,document.body.scrollHeight);
-}
-
-function commitLine(){
- const text=buffer.trim();
- if(!text)return;
- const cmd=text.toLowerCase();
-
- if(cmd==='/clear'){
-  historyEl.innerHTML='';
-  buffer='';
-  hiddenInput.value='';
+      
+      const exprText = buffer.trim();
+      if (!exprText) return;
+      if (handleCommand(exprText)) {
+  buffer = '';
+  hiddenInput.value = '';
   renderBuffer();
-  window.scrollTo(0,0);
   return;
- }
+      }
 
- if(cmd==='/?'||cmd==='/? commands'){
-  addEntry(text,HELP_TEXT,'help');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd==='/guide'||cmd==='/? guide'){
-  addEntry(text,HELP_TEXT,'help');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd==='/? theme'){
-  addEntry(text,THEME_TEXT,'help');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd==='/theme 1'){
-  document.body.className='dark';
-  addEntry(text,'Tema hijau terminal aktif','result');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd==='/theme 2'){
-  document.body.className='blue';
-  addEntry(text,'Tema biru aktif','result');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd==='/theme 3'){
-  document.body.className='';
-  addEntry(text,'Tema putih original aktif','result');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
- if(cmd.startsWith('/')){
-  addEntry(text,'Command tidak dikenal. Ketik /?','error');
-  buffer='';hiddenInput.value='';renderBuffer();return;
- }
+      const entry = document.createElement('div');
+      entry.className = 'entry';
 
- try{
-  const cleaned=text
-   .replace(/(\d),(\d)/g,'$1.$2')
-   .replace(/²/g,'^2')
-   .replace(/³/g,'^3');
-  const result=evalRPN(toRPN(tokenize(cleaned)));
-  addEntry(text,formatBigNum(result),'result');
- }catch(e){
-  addEntry(text,'Error: '+e.message,'error');
- }
- buffer='';
- hiddenInput.value='';
- renderBuffer();
-}
+      const exprDiv = document.createElement('div');
+      exprDiv.className = 'expr';
+      exprDiv.textContent = exprText;
+      entry.appendChild(exprDiv);
 
-function focusInput(){
- hiddenInput.focus();
-}
+      const outDiv = document.createElement('div');
+      try {
+        const cleaned = exprText
+          .replace(/(\d),(\d)/g, '$1.$2')
+          .replace(/²/g, '^2')
+          .replace(/³/g, '^3');
+        const tokens = tokenize(cleaned);
+        const rpn = toRPN(tokens);
+        const result = evalRPN(rpn);
+        outDiv.className = 'result';
+        outDiv.textContent = formatBigNum(result);
+      } catch (err) {
+        outDiv.className = 'error';
+        outDiv.textContent = `Error: ${err.message}`;
+      }
 
-// Fokus hanya saat layar disentuh, bukan otomatis saat halaman dibuka.
-document.addEventListener('click',focusInput);
-document.addEventListener('touchstart',focusInput,{passive:true});
+      entry.appendChild(outDiv);
+      historyEl.appendChild(entry);
 
-document.addEventListener('keydown',e=>{
- if(e.ctrlKey||e.metaKey||e.altKey)return;
- if(e.key==='Enter'){
-  e.preventDefault();commitLine();
- }else if(e.key==='Backspace'){
-  if(hiddenInput.value===''){
-   e.preventDefault();
-   buffer=buffer.slice(0,-1);
-   renderBuffer();
-  }
- }else if(e.key==='Escape'){
-  e.preventDefault();
-  buffer='';
-  hiddenInput.value='';
-  renderBuffer();
- }
-});
+      buffer = '';
+      hiddenInput.value = '';
+      renderBuffer();
+      window.scrollTo(0, document.body.scrollHeight);
+    }
 
-hiddenInput.addEventListener('input',()=>{
- if(hiddenInput.value){
-  buffer+=hiddenInput.value;
-  hiddenInput.value='';
-  renderBuffer();
- }
-});
+    function focusInput() {
+      hiddenInput.focus();
+    }
 
-// Salam awal
-addEntry('Kalkulator Woilah','Android Edition • Ketik /? untuk command','help');
-</script>
+    document.addEventListener('click', focusInput);
+    window.addEventListener('load', focusInput);
+
+    function renderBuffer() {
+      typedEl.textContent = buffer;
+    }
+
+    document.addEventListener('keydown', (e) => {
+      if (e.ctrlKey || e.metaKey || e.altKey) return;
+
+      if (e.key === 'Enter') {
+        e.preventDefault();
+        commitLine();
+      } else if (e.key === 'Backspace') {
+        e.preventDefault();
+        buffer = buffer.slice(0, -1);
+        renderBuffer();
+      } else if (e.key === 'Escape') {
+        e.preventDefault();
+        buffer = '';
+        renderBuffer();
+      } else if (e.key.length === 1) {
+        e.preventDefault();
+        buffer += e.key;
+        renderBuffer();
+      }
+    });
+
+    hiddenInput.addEventListener('input', () => {
+      if (hiddenInput.value.length > 0) {
+        buffer += hiddenInput.value;
+        hiddenInput.value = '';
+        renderBuffer();
+      }
+    });
+  </script>
 </body>
 </html>

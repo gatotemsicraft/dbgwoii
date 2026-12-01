@@ -112,34 +112,41 @@
     }
 
     // --- SUFFIX ENGINE ---
-    const fixedSuffixes = [['k', 3], ['m', 6], ['b', 9], ['t', 12]];
+    // Tetap: K, M, B, T (kapital). Setelah T: aa, ab, ..., zz, aaa, ..., zzz, dst. (huruf kecil)
+    // Setiap suffix naik 3 pangkat: K=10^3, M=10^6, B=10^9, T=10^12, aa=10^15, ab=10^18, ...
+    const fixedSuffixes = [['K', 3], ['M', 6], ['B', 9], ['T', 12]];
 
-    function indexToAlphaSuffix(idx) {
-      let n = idx + 1, label = '';
-      while (n > 0) {
-        const rem = (n - 1) % 26;
-        label = String.fromCharCode(97 + rem) + label;
-        n = Math.floor((n - 1) / 26);
+    // Indeks 0-based dari label alfabet: "aa" = 0, "ab" = 1, ..., "zz" = 675, "aaa" = 676, ...
+    function alphaSuffixToIndex(str) {
+      if (!/^[a-z]{2,}$/.test(str)) return null;
+      const L = str.length;
+      let offset = 0;
+      for (let k = 2; k < L; k++) offset += Math.pow(26, k);
+      let value = 0;
+      for (const ch of str) value = value * 26 + (ch.charCodeAt(0) - 97);
+      return offset + value;
+    }
+
+    function indexToAlphaSuffix(n) {
+      let L = 2, count = Math.pow(26, 2);
+      while (n >= count) {
+        n -= count;
+        L++;
+        count *= 26;
+      }
+      let label = '';
+      for (let i = 0; i < L; i++) {
+        label = String.fromCharCode(97 + (n % 26)) + label;
+        n = Math.floor(n / 26);
       }
       return label;
     }
 
-    function alphaSuffixToIndex(str) {
-      let idx = 0;
-      for (let i = 0; i < str.length; i++) {
-        const code = str.charCodeAt(i) - 97;
-        if (code < 0 || code > 25) return null;
-        idx = idx * 26 + (code + 1);
-      }
-      return idx - 1;
-    }
-
     function getSuffixPower(suf) {
-      const s = suf.toLowerCase();
-      for (const [key, pow] of fixedSuffixes) if (s === key) return pow;
-      const alphaIdx = alphaSuffixToIndex(s);
-      if (alphaIdx === null) return null;
-      return 15 + alphaIdx * 3;
+      for (const [key, pow] of fixedSuffixes) if (suf === key) return pow;
+      const idx = alphaSuffixToIndex(suf);
+      if (idx === null) return null;
+      return 15 + idx * 3;
     }
 
     function powerToSuffix(power) {
@@ -179,7 +186,7 @@
         throw new Error(`Karakter tidak dikenal: "${ch}"`);
       }
 
-      // Angka boleh diikuti suffix dan/atau % dalam urutan apa pun: 100%T, 100T%, 100 t
+      // Angka boleh diikuti suffix dan/atau % dalam urutan apa pun: 100%T, 100T%, 100 T
       const normalized = [];
       for (let k = 0; k < tokens.length; k++) {
         const t = tokens[k];
@@ -274,7 +281,12 @@
       if (bn.m === 0) return '0';
       const sign = bn.m < 0 ? '-' : '';
       const absM = Math.abs(bn.m), exp = bn.e;
-      if (exp < 3 && exp >= -3) {
+      // 0 sampai 999 tampil apa adanya
+      if (exp < 3 && exp >= 0) {
+        const rounded = Math.round(absM * Math.pow(10, exp) * 1e6) / 1e6;
+        return sign + String(rounded).replace('.', ',');
+      }
+      if (exp < 0) {
         const rounded = Math.round(absM * Math.pow(10, exp) * 1e6) / 1e6;
         return sign + String(rounded).replace('.', ',');
       }
@@ -318,8 +330,9 @@
         case 'guide':
           addInfo(
 `Cara pakai:
-  - Ketik ekspresi lalu Enter, contoh: 2+3*4, (1+2)^3, 1.5t, 100%T, 100T%
-  - Suffix: k = ribu, m = juta, b = miliar, t = triliun, a..z lanjut untuk skala lebih besar
+  - Ketik ekspresi lalu Enter, contoh: 2+3*4, (1+2)^3, 1.5T, 100%T, 100T%
+  - Suffix kapital: K = ribu, M = juta, B = miliar, T = triliun
+  - Setelah T: aa, ab, ... zz, lalu aaa, ... zzz, dan seterusnya (huruf kecil)
   - %: membagi angka dengan 100
   - ^ atau ** untuk pangkat
   - ,, (dua koma) memunculkan ekspresi sebelumnya
@@ -350,10 +363,9 @@ Perintah:
     }
 
     // --- INPUT ---
-    // Semua perubahan input (keyboard desktop maupun keyboard virtual HP) lewat tiga fungsi ini.
     function render() {
       typedEl.textContent = buffer;
-      hiddenInput.value = buffer; // selalu disinkronkan, supaya diff di HP akurat
+      hiddenInput.value = buffer; // disinkronkan supaya diff di HP akurat
     }
 
     function addChar(ch) {
@@ -363,10 +375,6 @@ Perintah:
       } else {
         buffer += ch;
       }
-    }
-
-    function backspace() {
-      buffer = buffer.slice(0, -1);
     }
 
     function commitLine() {
@@ -412,7 +420,7 @@ Perintah:
         commitLine();
       } else if (e.key === 'Backspace') {
         e.preventDefault();
-        backspace();
+        buffer = buffer.slice(0, -1);
         render();
       } else if (e.key === 'Escape') {
         e.preventDefault();
@@ -425,18 +433,15 @@ Perintah:
       }
     });
 
-    // HP (keyboard virtual): keydown sering bernilai "Unidentified", jadi perubahan
-    // dibaca dari nilai hiddenInput dibanding buffer.
+    // HP (keyboard virtual): perubahan dibaca dari selisih nilai hiddenInput dengan buffer.
     hiddenInput.addEventListener('input', () => {
       const v = hiddenInput.value;
       if (v.startsWith(buffer)) {
         for (const ch of v.slice(buffer.length)) addChar(ch);
       } else if (buffer.startsWith(v)) {
-        // Karakter dihapus (Backspace di keyboard virtual)
-        buffer = buffer.slice(0, v.length);
+        buffer = buffer.slice(0, v.length); // Backspace di keyboard virtual
       } else {
-        // Perubahan lain (misalnya autocorrect): ambil nilai baru apa adanya
-        buffer = v;
+        buffer = v; // perubahan lain (misalnya autocorrect)
       }
       if (buffer.includes('\n')) {
         buffer = buffer.replace(/\n/g, '');

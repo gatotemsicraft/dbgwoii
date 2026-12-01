@@ -53,9 +53,6 @@
     const typedEl = document.getElementById('typed');
     const hiddenInput = document.getElementById('hidden-input');
 
-    // Alamat halaman index. Dipakai /exit kalau tidak ada riwayat halaman sebelumnya.
-    const INDEX_URL = 'index.html';
-
     const THEMES = ['terang', 'gelap', 'hijau'];
     let buffer = '';
     let lastInput = '';
@@ -115,7 +112,7 @@
     }
 
     // --- SUFFIX ENGINE ---
-    // Kapital: K, M, B, T. Setelah T: aa, ab, ..., zz, aaa, ..., zzz, dst. (huruf kecil)
+    // Tetap: K, M, B, T (kapital). Setelah T: aa, ab, ..., zz, aaa, ..., zzz, dst. (huruf kecil)
     // Setiap suffix naik 3 pangkat: K=10^3, M=10^6, B=10^9, T=10^12, aa=10^15, ab=10^18, ...
     const fixedSuffixes = [['K', 3], ['M', 6], ['B', 9], ['T', 12]];
 
@@ -284,8 +281,12 @@
       if (bn.m === 0) return '0';
       const sign = bn.m < 0 ? '-' : '';
       const absM = Math.abs(bn.m), exp = bn.e;
-      // Di bawah 1000 tampil apa adanya
-      if (exp < 3) {
+      // 0 sampai 999 tampil apa adanya
+      if (exp < 3 && exp >= 0) {
+        const rounded = Math.round(absM * Math.pow(10, exp) * 1e6) / 1e6;
+        return sign + String(rounded).replace('.', ',');
+      }
+      if (exp < 0) {
         const rounded = Math.round(absM * Math.pow(10, exp) * 1e6) / 1e6;
         return sign + String(rounded).replace('.', ',');
       }
@@ -323,15 +324,6 @@
       try { localStorage.setItem('kalk-theme', name); } catch (_) {}
     }
 
-    function exitToIndex() {
-      // Kalau ada halaman sebelumnya di riwayat, kembali ke sana. Kalau tidak, buka INDEX_URL.
-      if (window.history.length > 1) {
-        window.history.back();
-      } else {
-        window.location.href = INDEX_URL;
-      }
-    }
-
     function runCommand(cmd) {
       const [name, ...args] = cmd.slice(1).trim().toLowerCase().split(/\s+/);
       switch (name) {
@@ -350,8 +342,7 @@ Perintah:
   /guide           tampilkan panduan ini
   /theme           ganti tema (terang, gelap, hijau)
   /theme <nama>    pilih tema langsung, contoh: /theme gelap
-  /clear           bersihkan layar
-  /exit            kembali ke halaman sebelumnya / index`);
+  /clear           bersihkan layar`);
           break;
         case 'theme': {
           if (args[0]) {
@@ -365,9 +356,6 @@ Perintah:
         }
         case 'clear':
           historyEl.innerHTML = '';
-          break;
-        case 'exit':
-          exitToIndex();
           break;
         default:
           addError(`Perintah "/${name}" tidak dikenal. Ketik /guide untuk bantuan.`);

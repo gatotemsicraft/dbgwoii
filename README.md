@@ -2,6 +2,6 @@
 
 proyek gabut ae V:
 
-## ⭐FITUR
-- Kalkulator Damage
+## ⭐ FITUR
+- Kalkulator Damage Amba Murni 🗣️😸
 - Cuming Soon 😈

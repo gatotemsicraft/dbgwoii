@@ -5,71 +5,38 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
   <title>Kalkulator Notasi Polos</title>
   <style>
-    * {
-      box-sizing: border-box;
+    * { box-sizing: border-box; }
+    :root {
+      --bg: #ffffff; --fg: #111111; --ok: #0b6e4f; --err: #b91c1c; --info: #6b7280;
+    }
+    [data-theme="gelap"] {
+      --bg: #111111; --fg: #e5e5e5; --ok: #4ade80; --err: #f87171; --info: #9ca3af;
+    }
+    [data-theme="hijau"] {
+      --bg: #021a0a; --fg: #7CFC7C; --ok: #b6ff9e; --err: #ff8a80; --info: #5fae5f;
     }
     html, body {
-      margin: 0;
-      padding: 0;
-      min-height: 100%;
-      background: #ffffff;
-      color: #111111;
+      margin: 0; padding: 0; min-height: 100%;
+      background: var(--bg); color: var(--fg);
       font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, "Liberation Mono", monospace;
-      font-size: 16px;
-      line-height: 1.5;
-      cursor: text;
+      font-size: 16px; line-height: 1.5; cursor: text;
     }
-    #page {
-      padding: 24px;
-      max-width: 900px;
-    }
-    .entry {
-      margin-bottom: 14px;
-    }
-    .expr {
-      color: #111111;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .result {
-      color: #0b6e4f;
-      font-weight: 600;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .error {
-      color: #b91c1c;
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
-    .active-line {
-      display: inline-flex;
-      align-items: baseline;
-      flex-wrap: wrap;
-      min-height: 1.5em;
-    }
-    #typed {
-      white-space: pre-wrap;
-      word-break: break-word;
-    }
+    #page { padding: 24px; max-width: 900px; }
+    .entry { margin-bottom: 14px; }
+    .expr, .info { white-space: pre-wrap; word-break: break-word; }
+    .expr { color: var(--fg); }
+    .info { color: var(--info); margin-bottom: 14px; }
+    .result { color: var(--ok); font-weight: 600; white-space: pre-wrap; word-break: break-word; }
+    .error { color: var(--err); white-space: pre-wrap; word-break: break-word; }
+    .active-line { display: inline-flex; align-items: baseline; flex-wrap: wrap; min-height: 1.5em; }
+    #typed { white-space: pre-wrap; word-break: break-word; }
     #cursor {
-      display: inline-block;
-      width: 8px;
-      height: 1.15em;
-      background: #111111;
-      margin-left: 1px;
-      vertical-align: text-bottom;
+      display: inline-block; width: 8px; height: 1.15em;
+      background: var(--fg); margin-left: 1px; vertical-align: text-bottom;
       animation: blink 1s step-end infinite;
     }
-    @keyframes blink {
-      50% { opacity: 0; }
-    }
-    #hidden-input {
-      position: fixed;
-      opacity: 0;
-      pointer-events: none;
-      left: -9999px;
-    }
+    @keyframes blink { 50% { opacity: 0; } }
+    #hidden-input { position: fixed; opacity: 0; pointer-events: none; left: -9999px; }
   </style>
 </head>
 <body>
@@ -86,81 +53,47 @@
     const typedEl = document.getElementById('typed');
     const hiddenInput = document.getElementById('hidden-input');
 
+    const THEMES = ['terang', 'gelap', 'hijau'];
     let buffer = '';
+    let lastInput = '';
 
-    // --- BIG NUM ENGINE: m * 10^e (menghindari batas 1.79e308 / Infinity) ---
+    // --- BIG NUM ENGINE: m * 10^e ---
     class BigNum {
       constructor(m, e = 0) {
-        if (!Number.isFinite(m) || !Number.isFinite(e)) {
-          throw new Error('Angka di luar batas');
-        }
-        if (m === 0) {
-          this.m = 0;
-          this.e = 0;
-          return;
-        }
+        if (!Number.isFinite(m) || !Number.isFinite(e)) throw new Error('Angka di luar batas');
+        if (m === 0) { this.m = 0; this.e = 0; return; }
         const shift = Math.floor(Math.log10(Math.abs(m)));
         this.m = m / Math.pow(10, shift);
         this.e = e + shift;
-
-        // Rapikan presisi floating point kecil
-        if (Math.abs(this.m) >= 10) {
-          this.m /= 10;
-          this.e += 1;
-        } else if (Math.abs(this.m) < 1 && this.m !== 0) {
-          this.m *= 10;
-          this.e -= 1;
-        }
+        if (Math.abs(this.m) >= 10) { this.m /= 10; this.e += 1; }
+        else if (Math.abs(this.m) < 1 && this.m !== 0) { this.m *= 10; this.e -= 1; }
       }
-
-      static fromNumber(num) {
-        return new BigNum(num, 0);
-      }
-
+      static fromNumber(num) { return new BigNum(num, 0); }
       toNumber() {
         if (this.m === 0) return 0;
         if (this.e > 308) return this.m > 0 ? Infinity : -Infinity;
         if (this.e < -324) return 0;
         return this.m * Math.pow(10, this.e);
       }
-
-      neg() {
-        return new BigNum(-this.m, this.e);
-      }
-
+      neg() { return new BigNum(-this.m, this.e); }
       add(other) {
         if (this.m === 0) return new BigNum(other.m, other.e);
         if (other.m === 0) return new BigNum(this.m, this.e);
-
         const diff = this.e - other.e;
-        if (Math.abs(diff) > 16) {
-          return diff > 0 ? new BigNum(this.m, this.e) : new BigNum(other.m, other.e);
-        }
-
-        if (diff >= 0) {
-          const sumM = this.m + other.m / Math.pow(10, diff);
-          return new BigNum(sumM, this.e);
-        } else {
-          const sumM = this.m / Math.pow(10, -diff) + other.m;
-          return new BigNum(sumM, other.e);
-        }
+        if (Math.abs(diff) > 16) return diff > 0 ? new BigNum(this.m, this.e) : new BigNum(other.m, other.e);
+        if (diff >= 0) return new BigNum(this.m + other.m / Math.pow(10, diff), this.e);
+        return new BigNum(this.m / Math.pow(10, -diff) + other.m, other.e);
       }
-
-      sub(other) {
-        return this.add(other.neg());
-      }
-
+      sub(other) { return this.add(other.neg()); }
       mul(other) {
         if (this.m === 0 || other.m === 0) return new BigNum(0, 0);
         return new BigNum(this.m * other.m, this.e + other.e);
       }
-
       div(other) {
         if (other.m === 0) throw new Error('Pembagian dengan nol');
         if (this.m === 0) return new BigNum(0, 0);
         return new BigNum(this.m / other.m, this.e - other.e);
       }
-
       pow(other) {
         if (this.m === 0) {
           const expNum = other.toNumber();
@@ -168,33 +101,21 @@
           if (expNum < 0) throw new Error('0 pangkat negatif');
           return new BigNum(0, 0);
         }
-        // Pangkatkan (m * 10^e)^p = (m^p) * 10^(e * p)
-        // Gunakan log10 agar aman untuk pangkat besar juga
         const p = other.toNumber();
         if (!Number.isFinite(p)) throw new Error('Pangkat terlalu besar');
-        if (this.m < 0 && !Number.isInteger(p)) {
-          throw new Error('Bilangan negatif dipangkatkan pecahan');
-        }
+        if (this.m < 0 && !Number.isInteger(p)) throw new Error('Bilangan negatif dipangkatkan pecahan');
         const sign = (this.m < 0 && Math.abs(p) % 2 === 1) ? -1 : 1;
-        const absM = Math.abs(this.m);
-        const totalLog10 = p * (this.e + Math.log10(absM));
+        const totalLog10 = p * (this.e + Math.log10(Math.abs(this.m)));
         const intPow = Math.floor(totalLog10);
-        const frac = totalLog10 - intPow;
-        return new BigNum(sign * Math.pow(10, frac), intPow);
+        return new BigNum(sign * Math.pow(10, totalLog10 - intPow), intPow);
       }
     }
 
     // --- SUFFIX ENGINE ---
-    const fixedSuffixes = [
-      ['k', 3],
-      ['m', 6],
-      ['b', 9],
-      ['t', 12]
-    ];
+    const fixedSuffixes = [['k', 3], ['m', 6], ['b', 9], ['t', 12]];
 
     function indexToAlphaSuffix(idx) {
-      let n = idx + 1;
-      let label = '';
+      let n = idx + 1, label = '';
       while (n > 0) {
         const rem = (n - 1) % 26;
         label = String.fromCharCode(97 + rem) + label;
@@ -215,40 +136,28 @@
 
     function getSuffixPower(suf) {
       const s = suf.toLowerCase();
-      for (const [key, pow] of fixedSuffixes) {
-        if (s === key) return pow;
-      }
+      for (const [key, pow] of fixedSuffixes) if (s === key) return pow;
       const alphaIdx = alphaSuffixToIndex(s);
       if (alphaIdx === null) return null;
       return 15 + alphaIdx * 3;
     }
 
     function powerToSuffix(power) {
-      for (const [key, pow] of fixedSuffixes) {
-        if (power === pow) return key;
-      }
-      if (power >= 15 && power % 3 === 0) {
-        const alphaIdx = (power - 15) / 3;
-        return indexToAlphaSuffix(alphaIdx);
-      }
+      for (const [key, pow] of fixedSuffixes) if (power === pow) return key;
+      if (power >= 15 && power % 3 === 0) return indexToAlphaSuffix((power - 15) / 3);
       return null;
     }
 
-    // --- PARSER & EVALUATOR BERBASIS BigNum ---
+    // --- PARSER & EVALUATOR ---
     function tokenize(expr) {
       const tokens = [];
       let i = 0;
       while (i < expr.length) {
         const ch = expr[i];
-        if (/\s/.test(ch)) {
-          i++;
-          continue;
-        }
+        if (/\s/.test(ch)) { i++; continue; }
         if (/[0-9.]/.test(ch)) {
           let numStr = '';
-          while (i < expr.length && /[0-9.]/.test(expr[i])) {
-            numStr += expr[i++];
-          }
+          while (i < expr.length && /[0-9.]/.test(expr[i])) numStr += expr[i++];
           const val = Number(numStr);
           if (Number.isNaN(val)) throw new Error(`Angka tidak valid: "${numStr}"`);
           tokens.push({ type: 'num', value: BigNum.fromNumber(val) });
@@ -256,89 +165,60 @@
         }
         if (/[a-zA-Z]/.test(ch)) {
           let sufStr = '';
-          while (i < expr.length && /[a-zA-Z]/.test(expr[i])) {
-            sufStr += expr[i++];
-          }
+          while (i < expr.length && /[a-zA-Z]/.test(expr[i])) sufStr += expr[i++];
           tokens.push({ type: 'suf', value: sufStr });
           continue;
         }
-        if (ch === '%') {
-          tokens.push({ type: 'pct' });
-          i++;
+        if (ch === '%') { tokens.push({ type: 'pct' }); i++; continue; }
+        if ('+-*/^'.includes(ch)) {
+          if (ch === '*' && expr[i + 1] === '*') { tokens.push({ type: 'op', value: '^' }); i += 2; }
+          else { tokens.push({ type: 'op', value: ch }); i++; }
           continue;
         }
-        if (ch === '+' || ch === '-' || ch === '*' || ch === '/' || ch === '^') {
-          if (ch === '*' && expr[i + 1] === '*') {
-            tokens.push({ type: 'op', value: '^' });
-            i += 2;
-          } else {
-            tokens.push({ type: 'op', value: ch });
-            i++;
-          }
-          continue;
-        }
-        if (ch === '(' || ch === ')') {
-          tokens.push({ type: 'paren', value: ch });
-          i++;
-          continue;
-        }
+        if (ch === '(' || ch === ')') { tokens.push({ type: 'paren', value: ch }); i++; continue; }
         throw new Error(`Karakter tidak dikenal: "${ch}"`);
       }
 
-      // Gabungkan angka diikuti suffix (misal: 1.53 lalu "t" -> 1.53 * 10^12)
-      // dan angka diikuti "%" -> angka / 100
+      // Angka boleh diikuti suffix dan/atau % dalam urutan apa pun: 100%T, 100T%, 100 t, dll.
       const normalized = [];
       for (let k = 0; k < tokens.length; k++) {
         const t = tokens[k];
-        if (t.type === 'num' && k + 1 < tokens.length && tokens[k + 1].type === 'suf') {
-          const pow = getSuffixPower(tokens[k + 1].value);
-          if (pow === null) throw new Error(`Suffix tidak dikenal: "${tokens[k + 1].value}"`);
-          const scaled = t.value.mul(new BigNum(1, pow));
-          normalized.push({ type: 'num', value: scaled });
+        if (t.type !== 'num') { normalized.push(t); continue; }
+        let val = t.value, pow = null, hasPct = false;
+        while (k + 1 < tokens.length && (tokens[k + 1].type === 'suf' || tokens[k + 1].type === 'pct')) {
+          const nx = tokens[k + 1];
+          if (nx.type === 'pct') {
+            if (hasPct) throw new Error('Tanda % dobel');
+            hasPct = true;
+          } else {
+            if (pow !== null) throw new Error('Suffix dobel');
+            pow = getSuffixPower(nx.value);
+            if (pow === null) throw new Error(`Suffix tidak dikenal: "${nx.value}"`);
+          }
           k++;
-        } else if (t.type === 'num' && k + 1 < tokens.length && tokens[k + 1].type === 'pct') {
-          normalized.push({ type: 'num', value: t.value.div(BigNum.fromNumber(100)) });
-          k++;
-        } else {
-          normalized.push(t);
         }
+        if (pow !== null) val = val.mul(new BigNum(1, pow));
+        if (hasPct) val = val.div(BigNum.fromNumber(100));
+        normalized.push({ type: 'num', value: val });
       }
-
       return normalized;
     }
 
-    // Shunting-yard ke RPN
     function toRPN(tokens) {
-      const output = [];
-      const ops = [];
-      const prec = {
-        'u+': 4,
-        'u-': 4,
-        '^': 3,
-        '*': 2,
-        '/': 2,
-        '+': 1,
-        '-': 1
-      };
+      const output = [], ops = [];
+      const prec = { 'u+': 4, 'u-': 4, '^': 3, '*': 2, '/': 2, '+': 1, '-': 1 };
       const rightAssoc = new Set(['u+', 'u-', '^']);
-
       let prevCanBeOperand = false;
 
-      for (let i = 0; i < tokens.length; i++) {
-        const t = tokens[i];
+      for (const t of tokens) {
         if (t.type === 'num') {
-          output.push(t);
-          prevCanBeOperand = true;
+          output.push(t); prevCanBeOperand = true;
         } else if (t.type === 'paren' && t.value === '(') {
-          ops.push(t);
-          prevCanBeOperand = false;
+          ops.push(t); prevCanBeOperand = false;
         } else if (t.type === 'paren' && t.value === ')') {
-          while (ops.length > 0 && !(ops[ops.length - 1].type === 'paren' && ops[ops.length - 1].value === '(')) {
-            output.push(ops.pop());
-          }
-          if (ops.length === 0) throw new Error('Tanda kurung ")" berlebih');
-          ops.pop(); // buang "("
-          prevCanBeOperand = true;
+          while (ops.length && !(ops[ops.length - 1].type === 'paren')) output.push(ops.pop());
+          if (!ops.length) throw new Error('Tanda kurung ")" berlebih');
+          ops.pop(); prevCanBeOperand = true;
         } else if (t.type === 'op') {
           let opSym = t.value;
           if (!prevCanBeOperand) {
@@ -346,16 +226,12 @@
             else if (opSym === '+') opSym = 'u+';
             else throw new Error(`Operator "${opSym}" tidak valid di posisi tersebut`);
           }
-          while (ops.length > 0) {
+          while (ops.length) {
             const top = ops[ops.length - 1];
             if (top.type === 'paren') break;
-            const pTop = prec[top.value];
-            const pCur = prec[opSym];
-            if ((!rightAssoc.has(opSym) && pTop >= pCur) || (rightAssoc.has(opSym) && pTop > pCur)) {
-              output.push(ops.pop());
-            } else {
-              break;
-            }
+            const pTop = prec[top.value], pCur = prec[opSym];
+            if ((!rightAssoc.has(opSym) && pTop >= pCur) || (rightAssoc.has(opSym) && pTop > pCur)) output.push(ops.pop());
+            else break;
           }
           ops.push({ type: 'op', value: opSym });
           prevCanBeOperand = false;
@@ -363,37 +239,31 @@
           throw new Error('Token tidak terduga');
         }
       }
-
-      while (ops.length > 0) {
+      while (ops.length) {
         const top = ops.pop();
         if (top.type === 'paren') throw new Error('Tanda kurung "(" belum ditutup');
         output.push(top);
       }
-
       return output;
     }
 
     function evalRPN(rpn) {
       const stack = [];
       for (const t of rpn) {
-        if (t.type === 'num') {
-          stack.push(t.value);
-        } else if (t.type === 'op') {
-          if (t.value === 'u+') {
-            if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
-          } else if (t.value === 'u-') {
-            if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
-            stack.push(stack.pop().neg());
-          } else {
-            if (stack.length < 2) throw new Error('Ekspresi tidak lengkap');
-            const b = stack.pop();
-            const a = stack.pop();
-            if (t.value === '+') stack.push(a.add(b));
-            else if (t.value === '-') stack.push(a.sub(b));
-            else if (t.value === '*') stack.push(a.mul(b));
-            else if (t.value === '/') stack.push(a.div(b));
-            else if (t.value === '^') stack.push(a.pow(b));
-          }
+        if (t.type === 'num') { stack.push(t.value); continue; }
+        if (t.value === 'u+') {
+          if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
+        } else if (t.value === 'u-') {
+          if (stack.length < 1) throw new Error('Ekspresi tidak lengkap');
+          stack.push(stack.pop().neg());
+        } else {
+          if (stack.length < 2) throw new Error('Ekspresi tidak lengkap');
+          const b = stack.pop(), a = stack.pop();
+          if (t.value === '+') stack.push(a.add(b));
+          else if (t.value === '-') stack.push(a.sub(b));
+          else if (t.value === '*') stack.push(a.mul(b));
+          else if (t.value === '/') stack.push(a.div(b));
+          else if (t.value === '^') stack.push(a.pow(b));
         }
       }
       if (stack.length !== 1) throw new Error('Ekspresi tidak valid');
@@ -403,76 +273,119 @@
     function formatBigNum(bn) {
       if (bn.m === 0) return '0';
       const sign = bn.m < 0 ? '-' : '';
-      const absM = Math.abs(bn.m);
-      const exp = bn.e;
-
-      // Angka di bawah 1000
+      const absM = Math.abs(bn.m), exp = bn.e;
       if (exp < 3 && exp >= -3) {
-        const raw = absM * Math.pow(10, exp);
-        const rounded = Math.round(raw * 1e6) / 1e6;
+        const rounded = Math.round(absM * Math.pow(10, exp) * 1e6) / 1e6;
         return sign + String(rounded).replace('.', ',');
       }
-
-      // Cari kelipatan 3 terbesar <= exp
       const power = Math.floor(exp / 3) * 3;
       const suf = powerToSuffix(power);
       if (suf) {
-        const scaledM = absM * Math.pow(10, exp - power);
-        const formatted = Number(scaledM.toPrecision(4));
+        const formatted = Number((absM * Math.pow(10, exp - power)).toPrecision(4));
         return `${sign}${String(formatted).replace('.', ',')}${suf}`;
       }
-
-      // Fallback notasi ilmiah jika sangat kecil
       const formattedM = Number(absM.toPrecision(4));
       return `${sign}${String(formattedM).replace('.', ',')}e${exp}`;
     }
 
-    function commitLine() {
-      const exprText = buffer.trim();
-      if (!exprText) return;
+    // --- COMMANDS ---
+    function addInfo(text) {
+      const div = document.createElement('div');
+      div.className = 'info';
+      div.textContent = text;
+      historyEl.appendChild(div);
+    }
 
-      const entry = document.createElement('div');
-      entry.className = 'entry';
+    function addError(text) {
+      const div = document.createElement('div');
+      div.className = 'error';
+      div.textContent = text;
+      historyEl.appendChild(div);
+    }
 
-      const exprDiv = document.createElement('div');
-      exprDiv.className = 'expr';
-      exprDiv.textContent = exprText;
-      entry.appendChild(exprDiv);
+    function currentTheme() {
+      return document.documentElement.getAttribute('data-theme') || 'terang';
+    }
 
-      const outDiv = document.createElement('div');
-      try {
-        const cleaned = exprText
-          .replace(/(\d),(\d)/g, '$1.$2')
-          .replace(/²/g, '^2')
-          .replace(/³/g, '^3');
-        const tokens = tokenize(cleaned);
-        const rpn = toRPN(tokens);
-        const result = evalRPN(rpn);
-        outDiv.className = 'result';
-        outDiv.textContent = formatBigNum(result);
-      } catch (err) {
-        outDiv.className = 'error';
-        outDiv.textContent = `Error: ${err.message}`;
+    function setTheme(name) {
+      document.documentElement.setAttribute('data-theme', name);
+      try { localStorage.setItem('kalk-theme', name); } catch (_) {}
+    }
+
+    function runCommand(cmd) {
+      const [name, ...args] = cmd.slice(1).trim().toLowerCase().split(/\s+/);
+      switch (name) {
+        case 'guide':
+          addInfo(
+`Cara pakai:
+  - Ketik ekspresi lalu Enter, contoh: 2+3*4, (1+2)^3, 1.5t, 100%T, 100T%
+  - Suffix: k = ribu, m = juta, b = miliar, t = triliun, a..z lanjut untuk skala lebih besar
+  - %: membagi angka dengan 100
+  - ^ atau ** untuk pangkat
+  - ,, (dua koma) memunculkan ekspresi sebelumnya
+  - Esc menghapus baris yang sedang diketik
+
+Perintah:
+  /guide           tampilkan panduan ini
+  /theme           ganti tema (terang, gelap, hijau)
+  /theme <nama>    pilih tema langsung, contoh: /theme gelap
+  /clear           bersihkan layar`);
+          break;
+        case 'theme': {
+          if (args[0]) {
+            if (!THEMES.includes(args[0])) { addError(`Tema "${args[0]}" tidak ada. Pilihan: ${THEMES.join(', ')}`); break; }
+            setTheme(args[0]);
+          } else {
+            const next = THEMES[(THEMES.indexOf(currentTheme()) + 1) % THEMES.length];
+            setTheme(next);
+          }
+          addInfo(`Tema: ${currentTheme()}`);
+          break;
+        }
+        case 'clear':
+          historyEl.innerHTML = '';
+          break;
+        default:
+          addError(`Perintah "/${name}" tidak dikenal. Ketik /guide untuk bantuan.`);
       }
+    }
 
-      entry.appendChild(outDiv);
-      historyEl.appendChild(entry);
+    // --- INPUT LOOP ---
+    function renderBuffer() { typedEl.textContent = buffer; }
 
+    function commitLine() {
+      const text = buffer.trim();
       buffer = '';
       hiddenInput.value = '';
       renderBuffer();
+      if (!text) return;
+
+      lastInput = text;
+
+      if (text.startsWith('/')) {
+        runCommand(text);
+      } else {
+        const entry = document.createElement('div');
+        entry.className = 'entry';
+
+        const exprDiv = document.createElement('div');
+        exprDiv.className = 'expr';
+        exprDiv.textContent = text;
+        entry.appendChild(exprDiv);
+
+        const outDiv = document.createElement('div');
+        try {
+          const cleaned = text.replace(/(\d),(\d)/g, '$1.$2').replace(/²/g, '^2').replace(/³/g, '^3');
+          outDiv.className = 'result';
+          outDiv.textContent = formatBigNum(evalRPN(toRPN(tokenize(cleaned))));
+        } catch (err) {
+          outDiv.className = 'error';
+          outDiv.textContent = `Error: ${err.message}`;
+        }
+        entry.appendChild(outDiv);
+        historyEl.appendChild(entry);
+      }
       window.scrollTo(0, document.body.scrollHeight);
-    }
-
-    function focusInput() {
-      hiddenInput.focus();
-    }
-
-    document.addEventListener('click', focusInput);
-    window.addEventListener('load', focusInput);
-
-    function renderBuffer() {
-      typedEl.textContent = buffer;
     }
 
     document.addEventListener('keydown', (e) => {
@@ -489,6 +402,15 @@
         e.preventDefault();
         buffer = '';
         renderBuffer();
+      } else if (e.key === ',') {
+        e.preventDefault();
+        // Dua koma berturut-turut memunculkan perintah sebelumnya
+        if (buffer.endsWith(',') && lastInput) {
+          buffer = buffer.slice(0, -1) + lastInput;
+        } else {
+          buffer += ',';
+        }
+        renderBuffer();
       } else if (e.key.length === 1) {
         e.preventDefault();
         buffer += e.key;
@@ -503,7 +425,16 @@
         renderBuffer();
       }
     });
+
+    document.addEventListener('click', () => hiddenInput.focus());
+    window.addEventListener('load', () => {
+      hiddenInput.focus();
+      try {
+        const saved = localStorage.getItem('kalk-theme');
+        if (THEMES.includes(saved)) setTheme(saved);
+      } catch (_) {}
+      addInfo('Ketik /guide untuk melihat cara pakai.');
+    });
   </script>
 </body>
-  </html>
-  
+</html>

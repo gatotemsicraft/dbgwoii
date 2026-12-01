@@ -6,7 +6,4 @@ proyek gabut ae V:
 - Kalkulator Damage Amba Murni 🗣️😸
 - Cuming Soon 😈
 
-. **Clone repositori ini**
-   ```bash
-   git clone https://github.com
-   ```
+```ywdh si```

@@ -6,4 +6,4 @@ proyek gabut ae V:
 - Kalkulator Damage Amba Murni 🗣️😸
 - Cuming Soon 😈
 
-'ywdh si'
+'''ywdh si'''

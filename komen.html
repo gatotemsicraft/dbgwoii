@@ -1,14 +1,242 @@
+<!-- Taruh di dalam <head> -->
+<link rel="preconnect" href="https://www.gstatic.com">
+<link rel="preconnect" href="https://kuntuludun67-8de46-default-rtdb.asia-southeast1.firebasedatabase.app">
+
+<!-- List ke-4: Komentar (White Glassmorphism - Stabil) -->
+<style>
+  #box-komen {
+    --glass-bg: rgba(255, 255, 255, 0.76);
+    --glass-card: rgba(255, 255, 255, 0.62);
+    --glass-input: rgba(255, 255, 255, 0.68);
+    --glass-border: rgba(255, 255, 255, 0.88);
+    --ink-main: #0f172a;
+    --ink-sub: #475569;
+    --ink-muted: #64748b;
+    --btn-bg: #0f172a;
+    --btn-ink: #ffffff;
+
+    width: 100%;
+    max-width: 100%;
+    padding: 20px;
+    border-radius: 22px;
+    background: var(--glass-bg);
+    border: 1px solid var(--glass-border);
+    backdrop-filter: blur(8px);
+    -webkit-backdrop-filter: blur(8px);
+    box-shadow: 0 8px 24px rgba(15, 23, 42, 0.07);
+    color: var(--ink-main);
+    contain: layout style;
+    transform: translateZ(0);
+  }
+
+  #box-komen,
+  #box-komen *,
+  #box-komen *::before,
+  #box-komen *::after {
+    box-sizing: border-box;
+    font-family: inherit;
+  }
+
+  #box-komen .wg-top {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 12px;
+    margin-bottom: 14px;
+  }
+
+  #box-komen .wg-title {
+    margin: 0;
+    font-size: 1rem;
+    font-weight: 700;
+    letter-spacing: -0.01em;
+    color: var(--ink-main);
+  }
+
+  #box-komen .wg-count {
+    font-size: 0.75rem;
+    font-weight: 600;
+    color: var(--ink-sub);
+    padding: 4px 10px;
+    border-radius: 999px;
+    background: rgba(255, 255, 255, 0.72);
+    border: 1px solid var(--glass-border);
+  }
+
+  #box-komen .wg-form {
+    display: flex;
+    flex-direction: column;
+    gap: 10px;
+    margin-bottom: 16px;
+  }
+
+  #box-komen .wg-input,
+  #box-komen .wg-textarea {
+    width: 100%;
+    border: 1px solid var(--glass-border);
+    border-radius: 14px;
+    background: var(--glass-input);
+    color: var(--ink-main);
+    font-size: 0.9rem;
+    line-height: 1.45;
+    outline: none;
+  }
+
+  #box-komen .wg-input {
+    padding: 11px 14px;
+  }
+
+  #box-komen .wg-textarea {
+    min-height: 52px;
+    max-height: 180px;
+    padding: 11px 14px;
+    resize: none;
+    overflow-y: auto;
+  }
+
+  #box-komen .wg-input::placeholder,
+  #box-komen .wg-textarea::placeholder {
+    color: var(--ink-muted);
+  }
+
+  #box-komen .wg-input:focus,
+  #box-komen .wg-textarea:focus {
+    background: rgba(255, 255, 255, 0.9);
+    border-color: rgba(15, 23, 42, 0.25);
+  }
+
+  #box-komen .wg-foot {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 10px;
+  }
+
+  #box-komen .wg-char {
+    font-size: 0.75rem;
+    color: var(--ink-muted);
+  }
+
+  #box-komen .wg-btn {
+    border: 1px solid rgba(15, 23, 42, 0.25);
+    border-radius: 5px;
+    padding: 9px 18px;
+    background: var(--btn-bg);
+    color: var(--btn-ink);
+    font-size: 0.85rem;
+    font-weight: 600;
+    cursor: pointer;
+    touch-action: manipulation;
+  }
+
+  #box-komen .wg-btn:hover {
+    opacity: 0.92;
+  }
+
+  #box-komen .wg-btn:active {
+    transform: scale(0.97);
+  }
+
+  #box-komen .wg-list {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    max-height: 310px;
+    overflow-y: auto;
+    padding-right: 2px;
+    -webkit-overflow-scrolling: touch;
+  }
+
+  #box-komen .wg-list::-webkit-scrollbar {
+    width: 4px;
+  }
+
+  #box-komen .wg-list::-webkit-scrollbar-thumb {
+    background: rgba(15, 23, 42, 0.18);
+    border-radius: 999px;
+  }
+
+  #box-komen .wg-empty {
+    margin: 0;
+    padding: 18px 12px;
+    text-align: center;
+    font-size: 0.84rem;
+    color: var(--ink-muted);
+    border-radius: 14px;
+    background: rgba(255, 255, 255, 0.4);
+    border: 1px dashed rgba(255, 255, 255, 0.75);
+  }
+
+  #box-komen .wg-ascii {
+    font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    font-style: normal;
+    color: var(--ink-main);
+    font-weight: 700;
+    letter-spacing: 0.04em;
+  }
+
+  #box-komen .wg-card {
+    padding: 12px 14px;
+    border-radius: 15px;
+    background: var(--glass-card);
+    border: 1px solid var(--glass-border);
+  }
+
+  #box-komen .wg-user {
+    display: block;
+    margin-bottom: 4px;
+    font-size: 0.84rem;
+    font-weight: 700;
+    color: var(--ink-main);
+    word-break: break-word;
+  }
+
+  #box-komen .wg-msg {
+    margin: 0;
+    font-size: 0.89rem;
+    line-height: 1.5;
+    color: var(--ink-sub);
+    white-space: pre-line;
+    word-break: break-word;
+  }
+</style>
+
 <div id="box-komen">
-  <h4>Komentar</h4>
-  <input id="user" placeholder="Username">
-  <input id="pesan" placeholder="Tulis komentar...">
-  <button onclick="kirim()">Kirim</button>
-  <div id="list-komen"></div>
+  <div class="wg-top">
+    <h4 class="wg-title">Komentar</h4>
+    <span id="jumlah-komen" class="wg-count">0</span>
+  </div>
+
+  <div class="wg-form">
+    <input
+      id="user"
+      class="wg-input"
+      type="text"
+      placeholder="Username"
+      maxlength="30"
+      autocomplete="nickname"
+    >
+    <textarea
+      id="pesan"
+      class="wg-textarea"
+      placeholder="Tulis sesuatu..."
+      maxlength="300"
+      rows="2"
+    ></textarea>
+    <div class="wg-foot">
+      <span id="sisa-karakter" class="wg-char">0/300</span>
+      <button id="btn-kirim" class="wg-btn" type="button" onclick="kirim()">Kirim</button>
+    </div>
+  </div>
+
+  <div id="list-komen" class="wg-list">
+    <p class="wg-empty"><span id="ascii-loader" class="wg-ascii">[|]</span> Memuat komentar...</p>
+  </div>
 </div>
 
 <script type="module">
   import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
-  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+  import { getDatabase, ref, push, onValue, serverTimestamp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
 
   const firebaseConfig = {
     apiKey: "AIzaSyDVirq50N-GO6PQYvec9kY_lJ0deqYTqHg",
@@ -16,32 +244,141 @@
     databaseURL: "https://kuntuludun67-8de46-default-rtdb.asia-southeast1.firebasedatabase.app",
     projectId: "kuntuludun67-8de46",
     storageBucket: "kuntuludun67-8de46.firebasestorage.app",
-    messagingSenderId: "1:342241787035:web:566a4338a490d39a47da3e",
-    appId: "G-CDYNDLX432"
+    messagingSenderId: "342241787035",
+    appId: "1:342241787035:web:566a4338a490d39a47da3e",
+    measurementId: "G-CDYNDLX432"
   };
 
   const db = getDatabase(initializeApp(firebaseConfig));
   const komenRef = ref(db, "komen");
 
+  const wadah = document.getElementById("list-komen");
+  const labelJumlah = document.getElementById("jumlah-komen");
+  const inputUser = document.getElementById("user");
+  const inputPesan = document.getElementById("pesan");
+  const labelSisa = document.getElementById("sisa-karakter");
+
+  const asciiFrames = ["|", "/", "-", "\\"];
+  let frameIdx = 0;
+  let loaderTimer = setInterval(() => {
+    const el = document.getElementById("ascii-loader");
+    if (!el) return;
+    frameIdx = (frameIdx + 1) % asciiFrames.length;
+    el.textContent = `[${asciiFrames[frameIdx]}]`;
+  }, 120);
+
+  function stopAsciiLoader() {
+    if (loaderTimer) {
+      clearInterval(loaderTimer);
+      loaderTimer = null;
+    }
+  }
+
+  let resizeRaf = null;
+  function autoResizePesan() {
+    if (resizeRaf) return;
+    resizeRaf = requestAnimationFrame(() => {
+      inputPesan.style.height = "auto";
+      inputPesan.style.height = Math.min(inputPesan.scrollHeight, 180) + "px";
+      resizeRaf = null;
+    });
+  }
+
+  function updateCounter() {
+    labelSisa.textContent = `${inputPesan.value.length}/300`;
+  }
+
+  function updateJumlah(n) {
+    labelJumlah.textContent = String(n);
+  }
+
+  function buatKartu(user, pesan) {
+    const card = document.createElement("div");
+    card.className = "wg-card";
+
+    const nama = document.createElement("span");
+    nama.className = "wg-user";
+    nama.textContent = user;
+
+    const isi = document.createElement("p");
+    isi.className = "wg-msg";
+    isi.textContent = pesan;
+
+    card.append(nama, isi);
+    return card;
+  }
+
+  inputPesan.addEventListener("input", () => {
+    updateCounter();
+    autoResizePesan();
+  });
+
   window.kirim = () => {
-    const user = document.getElementById("user").value.trim();
-    const pesan = document.getElementById("pesan").value.trim();
+    const user = inputUser.value.trim();
+    const pesan = inputPesan.value.trim();
     if (!user || !pesan) return;
 
-    push(komenRef, { user, pesan });
-    document.getElementById("pesan").value = "";
+    const now = Date.now();
+    stopAsciiLoader();
+    const kosong = wadah.querySelector(".wg-empty");
+    if (kosong) kosong.remove();
+
+    wadah.prepend(buatKartu(user, pesan));
+    updateJumlah(wadah.querySelectorAll(".wg-card").length);
+
+    inputPesan.value = "";
+    inputPesan.style.height = "";
+    updateCounter();
+
+    push(komenRef, {
+      user,
+      pesan,
+      clientTime: now,
+      createdAt: serverTimestamp()
+    });
   };
 
-  const wadah = document.getElementById("list-komen");
   onValue(komenRef, (snap) => {
+    stopAsciiLoader();
     wadah.innerHTML = "";
-    snap.forEach((item) => {
-      const { user, pesan } = item.val();
-      const row = document.createElement("p");
-      const bold = document.createElement("b");
-      bold.textContent = user + ": ";
-      row.append(bold, pesan);
-      wadah.prepend(row);
+
+    if (!snap.exists()) {
+      updateJumlah(0);
+      wadah.innerHTML = '<p class="wg-empty">Belum ada komentar.</p>';
+      return;
+    }
+
+    const list = [];
+    let index = 0;
+    snap.forEach((child) => {
+      const v = child.val() || {};
+      if (v.user && v.pesan) {
+        const sortTime =
+          typeof v.createdAt === "number"
+            ? v.createdAt
+            : typeof v.clientTime === "number"
+              ? v.clientTime
+              : index;
+        list.push({
+          user: v.user,
+          pesan: v.pesan,
+          sortTime
+        });
+      }
+      index++;
+    });
+
+    updateJumlah(list.length);
+
+    if (!list.length) {
+      wadah.innerHTML = '<p class="wg-empty">Belum ada komentar.</p>';
+      return;
+    }
+
+    list.sort((a, b) => b.sortTime - a.sortTime);
+    list.forEach((item) => {
+      wadah.appendChild(buatKartu(item.user, item.pesan));
     });
   });
-</script>
+    </script>
+    

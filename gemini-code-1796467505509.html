@@ -1,0 +1,810 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>Blender-Style Node Calculator (Mobile & PC)</title>
+<style>
+  :root {
+    --bg-dark: #181818;
+    --grid-line: #252525;
+    --grid-sub: #1e1e1e;
+    --node-bg: #2b2b2b;
+    --node-border: #121212;
+    --node-selected: #ed9e36;
+    --header-math: #325e7a;
+    --header-input: #7a3232;
+    --header-display: #2e6b54;
+    --socket-num: #b0b0b0;
+    --socket-flow: #47b881;
+    --text-main: #e6e6e6;
+    --text-muted: #9e9e9e;
+    --input-bg: #1a1a1a;
+  }
+
+  * {
+    box-sizing: border-box;
+    -webkit-tap-highlight-color: transparent;
+    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+  }
+
+  body, html {
+    margin: 0;
+    padding: 0;
+    width: 100%;
+    height: 100%;
+    overflow: hidden;
+    background-color: var(--bg-dark);
+    color: var(--text-main);
+    touch-action: none; /* Mencegah browser pull-to-refresh & scroll bawaan */
+  }
+
+  /* Toolbar Responsif (Tidak menabrak UI di Android) */
+  #toolbar {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    min-height: 44px;
+    background: #232323;
+    border-bottom: 1px solid #111;
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    padding: 5px 8px;
+    gap: 6px;
+    z-index: 1000;
+  }
+
+  .brand {
+    font-weight: 700;
+    color: #ed9e36;
+    font-size: 13px;
+    margin-right: 4px;
+  }
+
+  .btn {
+    background: #383838;
+    color: var(--text-main);
+    border: 1px solid #141414;
+    padding: 5px 9px;
+    border-radius: 4px;
+    cursor: pointer;
+    font-size: 11.5px;
+    white-space: nowrap;
+  }
+
+  .btn:active { background: #2d5a88; }
+
+  .zoom-controls {
+    margin-left: auto;
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  #zoom-label {
+    font-size: 11px;
+    color: var(--text-muted);
+    min-width: 36px;
+    text-align: center;
+  }
+
+  /* Workspace */
+  #workspace {
+    position: fixed;
+    top: 44px;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background-image: 
+      linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
+      linear-gradient(to right, var(--grid-sub) 1px, transparent 1px),
+      linear-gradient(to bottom, var(--grid-sub) 1px, transparent 1px);
+    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    overflow: hidden;
+    touch-action: none;
+  }
+
+  #canvas-transform {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3000px;
+    height: 3000px;
+    transform-origin: 0 0;
+  }
+
+  #wire-layer {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 3000px;
+    height: 3000px;
+    pointer-events: none;
+    overflow: visible;
+    z-index: 5;
+  }
+
+  /* Node Card */
+  .node {
+    position: absolute;
+    width: 215px;
+    background: rgba(43, 43, 43, 0.97);
+    border: 1.5px solid var(--node-border);
+    border-radius: 6px;
+    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    font-size: 12px;
+    z-index: 10;
+    user-select: none;
+  }
+
+  .node.selected {
+    border-color: var(--node-selected);
+    z-index: 15;
+  }
+
+  .node-header {
+    padding: 7px 10px;
+    border-radius: 4.5px 4.5px 0 0;
+    font-weight: 600;
+    font-size: 12px;
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    cursor: move;
+    color: #fff;
+    touch-action: none;
+  }
+
+  .header-input { background: var(--header-input); }
+  .header-math { background: var(--header-math); }
+  .header-display { background: var(--header-display); }
+
+  .node-del {
+    background: rgba(0,0,0,0.25);
+    border: none;
+    border-radius: 3px;
+    color: #fff;
+    cursor: pointer;
+    font-size: 12px;
+    padding: 2px 6px;
+  }
+
+  .node-body {
+    padding: 8px 0;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .node-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    padding: 0 14px;
+    min-height: 24px;
+  }
+
+  .row-label {
+    color: var(--text-main);
+    font-size: 11.5px;
+  }
+
+  /* Input & Select agar bisa diketik normal di Android */
+  .blender-input, .blender-select {
+    background: var(--input-bg);
+    border: 1px solid #111;
+    color: var(--text-main);
+    border-radius: 3px;
+    padding: 4px 6px;
+    font-size: 12px;
+    width: 102px;
+    outline: none;
+    text-align: right;
+    user-select: text;
+    touch-action: auto;
+  }
+
+  .blender-select {
+    text-align: left;
+  }
+
+  .blender-input:focus, .blender-select:focus {
+    border-color: #4772b3;
+  }
+
+  .op-group {
+    display: flex;
+    gap: 4px;
+    width: 116px;
+  }
+
+  .op-group select { width: 58px; }
+  .op-group input { width: 54px; }
+
+  .output-badge {
+    background: #1a1a1a;
+    border: 1px solid #383838;
+    padding: 3px 7px;
+    border-radius: 3px;
+    font-family: 'Consolas', monospace;
+    font-weight: bold;
+    color: #6ee7b7;
+    font-size: 12px;
+  }
+
+  .output-badge.hidden-val {
+    color: #f59e0b;
+  }
+
+  /* Socket diperbesar area sentuhnya untuk layar HP */
+  .socket {
+    position: absolute;
+    width: 16px;
+    height: 16px;
+    border-radius: 50%;
+    background: var(--socket-num);
+    border: 2px solid #111;
+    cursor: crosshair;
+    z-index: 25;
+    touch-action: none;
+  }
+
+  .socket.in { left: -8px; }
+  .socket.out { right: -8px; }
+  .socket.flow { background: var(--socket-flow); }
+
+  /* Flow Displayer */
+  .flow-node {
+    width: 350px;
+  }
+
+  .flow-canvas {
+    margin: 4px 10px 4px 10px;
+    background: #1a1a1a;
+    border: 1px solid #111;
+    border-radius: 4px;
+    padding: 8px;
+    min-height: 125px;
+  }
+
+  /* Kabel SVG */
+  path.wire {
+    fill: none;
+    stroke: #a6a6a6;
+    stroke-width: 2.6px;
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+
+  path.wire-hit {
+    fill: none;
+    stroke: transparent;
+    stroke-width: 16px; /* Area sentuh luas di HP untuk memutus kabel */
+    pointer-events: stroke;
+    cursor: pointer;
+  }
+
+  path.wire-active {
+    fill: none;
+    stroke: #ed9e36;
+    stroke-width: 2.6px;
+    stroke-dasharray: 6, 4;
+  }
+</style>
+</head>
+<body>
+
+<div id="toolbar">
+  <div class="brand">◈ Node Calc</div>
+  <button class="btn" onclick="addNode('math')">+ Math</button>
+  <button class="btn" onclick="addNode('input')">+ Input</button>
+  <button class="btn" onclick="resetSchema()">↺ Reset</button>
+  <div class="zoom-controls">
+    <button class="btn" onclick="changeZoom(-0.15)">−</button>
+    <span id="zoom-label">100%</span>
+    <button class="btn" onclick="changeZoom(0.15)">+</button>
+    <button class="btn" onclick="fitView()">Fit</button>
+  </div>
+</div>
+
+<div id="workspace">
+  <div id="canvas-transform">
+    <svg id="wire-layer"></svg>
+    <div id="nodes-container"></div>
+  </div>
+</div>
+
+<script>
+  const toolbar = document.getElementById('toolbar');
+  const workspace = document.getElementById('workspace');
+  const canvasTransform = document.getElementById('canvas-transform');
+  const nodesContainer = document.getElementById('nodes-container');
+  const wireLayer = document.getElementById('wire-layer');
+  const zoomLabel = document.getElementById('zoom-label');
+
+  let nodes = [];
+  let connections = [];
+  let nextId = 7;
+
+  // Viewport Transform State
+  let pan = { x: 15, y: 15 };
+  let scale = 1;
+
+  // Interaction State (Pointer Events)
+  let activePointerId = null;
+  let interactionMode = null; // 'pan' | 'drag-node' | 'wire'
+  let draggingNode = null;
+  let dragStartMouse = { x: 0, y: 0 };
+  let dragStartPos = { x: 0, y: 0 };
+  let wiringFrom = null;
+  let tempWire = null;
+
+  function adjustWorkspaceTop() {
+    workspace.style.top = toolbar.offsetHeight + 'px';
+  }
+  window.addEventListener('resize', adjustWorkspaceTop);
+
+  function getDefaultSchema() {
+    return {
+      nodes: [
+        { id: 1, title: 'Node 1', type: 'input', x: 20, y: 20, inputVal: 1000, op: 'none', opVal: 0, visibility: 'show', bridge: 20 },
+        { id: 2, title: 'Node 2', type: 'math', x: 275, y: 40, inputVal: 0, op: 'mul_pct', opVal: 66, visibility: 'show', bridge: 20 },
+        { id: 4, title: 'Node 4', type: 'math', x: 535, y: 15, inputVal: 0, op: 'sub', opVal: 560, visibility: 'show', bridge: 20 },
+        { id: 6, title: 'Node 6', type: 'math', x: 535, y: 215, inputVal: 0, op: 'mul', opVal: 2, visibility: 'hide', bridge: 10 },
+        { id: 5, title: 'Node 5', type: 'math', x: 790, y: 200, inputVal: 0, op: 'residue', opVal: 1120, visibility: 'show', bridge: 0 },
+        { id: 99, title: 'Flow Displayer', type: 'display', x: 20, y: 270 }
+      ],
+      connections: [
+        { fromNode: 1, toNode: 2 },
+        { fromNode: 1, toNode: 99 },
+        { fromNode: 2, toNode: 4 },
+        { fromNode: 2, toNode: 6 },
+        { fromNode: 6, toNode: 5 }
+      ]
+    };
+  }
+
+  function resetSchema() {
+    const schema = getDefaultSchema();
+    nodes = schema.nodes;
+    connections = schema.connections;
+    nextId = 7;
+    renderAll();
+    fitView();
+  }
+
+  function fitView() {
+    adjustWorkspaceTop();
+    const wsW = workspace.clientWidth || window.innerWidth;
+    const wsH = workspace.clientHeight || (window.innerHeight - 44);
+    const contentW = 1030;
+    const contentH = 490;
+
+    scale = Math.min(wsW / contentW, wsH / contentH, 1);
+    scale = Math.max(0.35, Math.round(scale * 100) / 100);
+    pan.x = 12;
+    pan.y = 12;
+    updateTransform();
+    requestAnimationFrame(drawWires);
+  }
+
+  function changeZoom(delta) {
+    scale = Math.min(1.8, Math.max(0.35, Math.round((scale + delta) * 100) / 100));
+    updateTransform();
+    drawWires();
+  }
+
+  function updateTransform() {
+    canvasTransform.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
+    zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+  }
+
+  function addNode(type) {
+    const id = nextId++;
+    nodes.push({
+      id,
+      title: `Node ${id}`,
+      type,
+      x: (80 - pan.x) / scale,
+      y: (80 - pan.y) / scale,
+      inputVal: type === 'input' ? 100 : 0,
+      op: type === 'input' ? 'none' : 'add',
+      opVal: type === 'input' ? 0 : 10,
+      visibility: 'show',
+      bridge: 20
+    });
+    renderAll();
+  }
+
+  function deleteNode(id) {
+    nodes = nodes.filter(n => n.id !== id);
+    connections = connections.filter(c => c.fromNode !== id && c.toNode !== id);
+    renderAll();
+  }
+
+  function evaluateGraph() {
+    const values = {};
+    for (let pass = 0; pass < nodes.length + 2; pass++) {
+      nodes.forEach(node => {
+        if (node.type === 'display') return;
+        const incoming = connections.find(c => c.toNode === node.id);
+        let baseInput = Number(node.inputVal) || 0;
+
+        if (incoming && values[incoming.fromNode] !== undefined) {
+          baseInput = values[incoming.fromNode].raw;
+        }
+
+        let result = baseInput;
+        const param = Number(node.opVal) || 0;
+
+        switch (node.op) {
+          case 'none': result = baseInput; break;
+          case 'add': result = baseInput + param; break;
+          case 'sub': result = baseInput - param; break;
+          case 'mul': result = baseInput * param; break;
+          case 'div': result = param !== 0 ? baseInput / param : 0; break;
+          case 'mul_pct': result = baseInput * (param / 100); break;
+          case 'residue': result = param !== 0 ? baseInput % param : 0; break;
+        }
+
+        result = Math.round(result * 10000) / 10000;
+        values[node.id] = {
+          input: baseInput,
+          raw: result,
+          isConnected: Boolean(incoming)
+        };
+      });
+    }
+    return values;
+  }
+
+  function formatOpText(node) {
+    switch (node.op) {
+      case 'none': return '';
+      case 'add': return `+${node.opVal}`;
+      case 'sub': return `-${node.opVal}`;
+      case 'mul': return `×${node.opVal}`;
+      case 'div': return `÷${node.opVal}`;
+      case 'mul_pct': return `*${node.opVal}%`;
+      case 'residue': return `Residue`;
+      default: return '';
+    }
+  }
+
+  function renderAll() {
+    const evalResults = evaluateGraph();
+    nodesContainer.innerHTML = '';
+
+    nodes.forEach(node => {
+      const el = document.createElement('div');
+      el.className = `node ${node.type === 'display' ? 'flow-node' : ''}`;
+      el.style.left = `${node.x}px`;
+      el.style.top = `${node.y}px`;
+      el.dataset.id = node.id;
+
+      if (node.type === 'display') {
+        el.innerHTML = renderFlowDisplayerHTML(node, evalResults);
+      } else {
+        const res = evalResults[node.id] || { input: 0, raw: 0, isConnected: false };
+        const headerClass = node.type === 'input' ? 'header-input' : 'header-math';
+
+        el.innerHTML = `
+          <div class="node-header ${headerClass}">
+            <span>${node.title}</span>
+            <button class="node-del" onclick="deleteNode(${node.id})">✕</button>
+          </div>
+          <div class="node-body">
+            <div class="node-row">
+              <div class="socket in" data-node="${node.id}" data-dir="in"></div>
+              <span class="row-label">Input</span>
+              ${res.isConnected
+                ? `<span class="output-badge" style="color:#93c5fd">${res.input}</span>`
+                : `<input type="number" step="any" class="blender-input" value="${node.inputVal}" onchange="updateNodeField(${node.id}, 'inputVal', this.value)">`
+              }
+              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
+            </div>
+
+            <div class="node-row">
+              <span class="row-label">Operation</span>
+              <div class="op-group">
+                <select class="blender-select" onchange="updateNodeField(${node.id}, 'op', this.value)">
+                  <option value="none" ${node.op === 'none' ? 'selected' : ''}>None</option>
+                  <option value="mul_pct" ${node.op === 'mul_pct' ? 'selected' : ''}>* %</option>
+                  <option value="add" ${node.op === 'add' ? 'selected' : ''}>+</option>
+                  <option value="sub" ${node.op === 'sub' ? 'selected' : ''}>-</option>
+                  <option value="mul" ${node.op === 'mul' ? 'selected' : ''}>×</option>
+                  <option value="div" ${node.op === 'div' ? 'selected' : ''}>÷</option>
+                  <option value="residue" ${node.op === 'residue' ? 'selected' : ''}>Residue</option>
+                </select>
+                ${node.op !== 'none'
+                  ? `<input type="number" step="any" class="blender-input" value="${node.opVal}" onchange="updateNodeField(${node.id}, 'opVal', this.value)">`
+                  : `<input type="text" class="blender-input" value="-" disabled style="opacity:0.4">`
+                }
+              </div>
+              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
+            </div>
+
+            <div class="node-row">
+              <span class="row-label">Output</span>
+              <div style="display:flex; gap:4px; align-items:center;">
+                <select class="blender-select" style="width:56px;" onchange="updateNodeField(${node.id}, 'visibility', this.value)">
+                  <option value="show" ${node.visibility === 'show' ? 'selected' : ''}>Show</option>
+                  <option value="hide" ${node.visibility === 'hide' ? 'selected' : ''}>Hide</option>
+                </select>
+                <span class="output-badge ${node.visibility === 'hide' ? 'hidden-val' : ''}">
+                  ${node.visibility === 'hide' ? 'Hide' : res.raw}
+                </span>
+              </div>
+              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
+            </div>
+
+            <div class="node-row">
+              <span class="row-label">Bridge</span>
+              <input type="number" class="blender-input" style="width:65px;" value="${node.bridge}" onchange="updateNodeField(${node.id}, 'bridge', this.value)">
+            </div>
+          </div>
+        `;
+      }
+
+      // Drag Node via Pointer Events (Support HP & PC)
+      const header = el.querySelector('.node-header');
+      header.addEventListener('pointerdown', (e) => {
+        if (e.target.classList.contains('node-del')) return;
+        e.stopPropagation();
+        activePointerId = e.pointerId;
+        interactionMode = 'drag-node';
+        draggingNode = node;
+        dragStartMouse = { x: e.clientX, y: e.clientY };
+        dragStartPos = { x: node.x, y: node.y };
+        document.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
+        el.classList.add('selected');
+      });
+
+      nodesContainer.appendChild(el);
+    });
+
+    bindSocketEvents();
+    requestAnimationFrame(drawWires);
+  }
+
+  function renderFlowDisplayerHTML(displayNode, evalResults) {
+    const incoming = connections.find(c => c.toNode === displayNode.id);
+    if (!incoming) {
+      return `
+        <div class="node-header header-display"><span>${displayNode.title}</span></div>
+        <div class="node-body">
+          <div class="node-row">
+            <div class="socket in flow" data-node="${displayNode.id}" data-dir="in"></div>
+            <span class="row-label" style="color:#9e9e9e">Tarik output ke titik hijau kiri...</span>
+          </div>
+        </div>
+      `;
+    }
+
+    const rootId = incoming.fromNode;
+    const rootVal = evalResults[rootId]?.raw ?? 0;
+    const level1 = connections
+      .filter(c => c.fromNode === rootId && c.toNode !== displayNode.id)
+      .map(c => nodes.find(n => n.id === c.toNode))
+      .filter(Boolean);
+
+    let diagramSVG = `<svg width="100%" height="115" viewBox="0 0 330 115">`;
+    diagramSVG += drawFlowBox(6, 36, 54, 30, rootVal, false);
+
+    if (level1.length > 0) {
+      const n2 = level1[0];
+      const n2Val = n2.visibility === 'hide' ? '-' : (evalResults[n2.id]?.raw ?? 0);
+      diagramSVG += drawFlowArrow(60, 51, 105, 51, formatOpText(n2));
+      diagramSVG += drawFlowBox(105, 36, 54, 30, n2Val, n2.visibility === 'hide');
+
+      const level2 = connections
+        .filter(c => c.fromNode === n2.id && c.toNode !== displayNode.id)
+        .map(c => nodes.find(n => n.id === c.toNode))
+        .filter(Boolean);
+
+      level2.forEach((child, idx) => {
+        const yPos = idx === 0 ? 10 : 72;
+        const cVal = child.visibility === 'hide' ? '-' : (evalResults[child.id]?.raw ?? 0);
+        diagramSVG += drawFlowArrow(159, 51, 200, yPos + 14, formatOpText(child));
+        diagramSVG += drawFlowBox(200, yPos, 46, 26, cVal, child.visibility === 'hide');
+
+        const level3 = connections
+          .filter(c => c.fromNode === child.id && c.toNode !== displayNode.id)
+          .map(c => nodes.find(n => n.id === c.toNode))
+          .filter(Boolean);
+
+        if (level3.length > 0) {
+          const grandChild = level3[0];
+          const gcVal = grandChild.visibility === 'hide' ? '-' : (evalResults[grandChild.id]?.raw ?? 0);
+          diagramSVG += drawFlowArrow(246, yPos + 13, 276, yPos + 13, formatOpText(grandChild));
+          diagramSVG += drawFlowBox(276, yPos, 46, 26, gcVal, grandChild.visibility === 'hide');
+        }
+      });
+    }
+
+    diagramSVG += `</svg>`;
+
+    return `
+      <div class="node-header header-display"><span>${displayNode.title}</span></div>
+      <div class="node-body" style="position:relative;">
+        <div class="socket in flow" style="top:14px;" data-node="${displayNode.id}" data-dir="in"></div>
+        <div class="flow-canvas">${diagramSVG}</div>
+      </div>
+    `;
+  }
+
+  function drawFlowBox(x, y, w, h, text, isHidden) {
+    return `
+      <g>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#262626" stroke="${isHidden ? '#f59e0b' : '#6ee7b7'}" stroke-width="1.3"/>
+        <text x="${x + w/2}" y="${y + h/2 + 4}" fill="${isHidden ? '#f59e0b' : '#ffffff'}" font-size="11.5" font-family="Consolas, monospace" font-weight="bold" text-anchor="middle">${text}</text>
+      </g>
+    `;
+  }
+
+  function drawFlowArrow(x1, y1, x2, y2, label) {
+    const midX = (x1 + x2) / 2;
+    const midY = (y1 + y2) / 2 - 5;
+    return `
+      <g>
+        <path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="#888" stroke-width="1.4"/>
+        <text x="${midX}" y="${midY}" fill="#93c5fd" font-size="9" font-family="sans-serif" text-anchor="middle">${label}</text>
+      </g>
+    `;
+  }
+
+  function updateNodeField(id, field, value) {
+    const node = nodes.find(n => n.id === id);
+    if (!node) return;
+    if (field === 'inputVal' || field === 'opVal' || field === 'bridge') {
+      node[field] = parseFloat(value) || 0;
+    } else {
+      node[field] = value;
+    }
+    renderAll();
+  }
+
+  function screenToCanvas(clientX, clientY) {
+    const wsRect = workspace.getBoundingClientRect();
+    return {
+      x: (clientX - wsRect.left - pan.x) / scale,
+      y: (clientY - wsRect.top - pan.y) / scale
+    };
+  }
+
+  function bindSocketEvents() {
+    document.querySelectorAll('.socket').forEach(sock => {
+      sock.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const nodeId = parseInt(sock.dataset.node);
+        const dir = sock.dataset.dir;
+
+        if (dir === 'out') {
+          activePointerId = e.pointerId;
+          interactionMode = 'wire';
+          const rect = sock.getBoundingClientRect();
+          const pt = screenToCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2);
+          wiringFrom = { nodeId, x: pt.x, y: pt.y };
+
+          tempWire = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+          tempWire.setAttribute('class', 'wire-active');
+          wireLayer.appendChild(tempWire);
+        }
+      });
+    });
+  }
+
+  function cleanupWiring() {
+    wiringFrom = null;
+    if (tempWire) {
+      tempWire.remove();
+      tempWire = null;
+    }
+  }
+
+  function drawWires() {
+    wireLayer.innerHTML = '';
+
+    connections.forEach((conn, idx) => {
+      const fromEl = document.querySelector(`.node[data-id="${conn.fromNode}"] .socket.out`);
+      const toEl = document.querySelector(`.node[data-id="${conn.toNode}"] .socket.in`);
+      const fromNodeObj = nodes.find(n => n.id === conn.fromNode);
+
+      if (!fromEl || !toEl) return;
+
+      const r1 = fromEl.getBoundingClientRect();
+      const r2 = toEl.getBoundingClientRect();
+
+      const p1 = screenToCanvas(r1.left + r1.width / 2, r1.top + r1.height / 2);
+      const p2 = screenToCanvas(r2.left + r2.width / 2, r2.top + r2.height / 2);
+
+      const bridgeOffset = Math.max(30, (fromNodeObj?.bridge ?? 20) * 3);
+      const pathData = `M ${p1.x} ${p1.y} C ${p1.x + bridgeOffset} ${p1.y}, ${p2.x - bridgeOffset} ${p2.y}, ${p2.x} ${p2.y}`;
+
+      const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      visiblePath.setAttribute('d', pathData);
+      visiblePath.setAttribute('class', 'wire');
+
+      const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
+      hitPath.setAttribute('d', pathData);
+      hitPath.setAttribute('class', 'wire-hit');
+      hitPath.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        connections.splice(idx, 1);
+        renderAll();
+      });
+
+      wireLayer.appendChild(visiblePath);
+      wireLayer.appendChild(hitPath);
+    });
+  }
+
+  // Panning Workspace
+  workspace.addEventListener('pointerdown', (e) => {
+    if (e.target.closest('.node') || e.target.closest('.socket')) return;
+    activePointerId = e.pointerId;
+    interactionMode = 'pan';
+    dragStartMouse = { x: e.clientX, y: e.clientY };
+    dragStartPos = { x: pan.x, y: pan.y };
+  });
+
+  window.addEventListener('pointermove', (e) => {
+    if (e.pointerId !== activePointerId) return;
+
+    if (interactionMode === 'drag-node' && draggingNode) {
+      const dx = (e.clientX - dragStartMouse.x) / scale;
+      const dy = (e.clientY - dragStartMouse.y) / scale;
+      draggingNode.x = dragStartPos.x + dx;
+      draggingNode.y = dragStartPos.y + dy;
+
+      const el = document.querySelector(`.node[data-id="${draggingNode.id}"]`);
+      if (el) {
+        el.style.left = `${draggingNode.x}px`;
+        el.style.top = `${draggingNode.y}px`;
+      }
+      drawWires();
+    } else if (interactionMode === 'wire' && wiringFrom && tempWire) {
+      const pt = screenToCanvas(e.clientX, e.clientY);
+      const d = `M ${wiringFrom.x} ${wiringFrom.y} C ${wiringFrom.x + 55} ${wiringFrom.y}, ${pt.x - 55} ${pt.y}, ${pt.x} ${pt.y}`;
+      tempWire.setAttribute('d', d);
+    } else if (interactionMode === 'pan') {
+      pan.x = dragStartPos.x + (e.clientX - dragStartMouse.x);
+      pan.y = dragStartPos.y + (e.clientY - dragStartMouse.y);
+      updateTransform();
+    }
+  });
+
+  window.addEventListener('pointerup', (e) => {
+    if (e.pointerId !== activePointerId) return;
+
+    if (interactionMode === 'wire' && wiringFrom) {
+      // Deteksi elemen di bawah jari saat dilepas (penting untuk touchscreen Android)
+      if (tempWire) tempWire.style.display = 'none';
+      const elUnderFinger = document.elementFromPoint(e.clientX, e.clientY);
+      const targetSocket = elUnderFinger ? elUnderFinger.closest('.socket.in') : null;
+
+      if (targetSocket) {
+        const targetNodeId = parseInt(targetSocket.dataset.node);
+        if (targetNodeId !== wiringFrom.nodeId) {
+          connections = connections.filter(c => c.toNode !== targetNodeId);
+          connections.push({ fromNode: wiringFrom.nodeId, toNode: targetNodeId });
+        }
+      }
+      cleanupWiring();
+      renderAll();
+    }
+
+    activePointerId = null;
+    interactionMode = null;
+    draggingNode = null;
+  });
+
+  // Start
+  resetSchema();
+</script>
+</body>
+</html>

@@ -1,31 +1,170 @@
 <!DOCTYPE html>
-<html lang="id">
+<html lang="id" data-theme="blender">
 <head>
 <meta charset="UTF-8">
 <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
-<title>Blender-Style Node Calculator (Mobile & PC)</title>
+<title>Blender-Style Node Calculator 2.0</title>
 <style>
-  :root {
-    --bg-dark: #181818;
-    --grid-line: #252525;
-    --grid-sub: #1e1e1e;
-    --node-bg: #2b2b2b;
-    --node-border: #121212;
+  /* ==========================================================================
+     THEME DEFINITIONS & CSS VARIABLES
+     ========================================================================== */
+  :root, html[data-theme="blender"] {
+    --bg-dark: #1b1b1b;
+    --bg-panel: #262626;
+    --grid-line: #2d2d2d;
+    --grid-sub: #222222;
+    --node-bg: #2d2d2d;
+    --node-border: #141414;
     --node-selected: #ed9e36;
-    --header-math: #325e7a;
+    --header-math: #2e5975;
     --header-input: #7a3232;
-    --header-display: #2e6b54;
-    --socket-num: #b0b0b0;
+    --header-display: #266d54;
+    --header-graph: #6d2e6b;
+    --header-slider: #705423;
+    --header-logic: #483d8b;
+    --socket-num: #b5b5b5;
     --socket-flow: #47b881;
-    --text-main: #e6e6e6;
-    --text-muted: #9e9e9e;
-    --input-bg: #1a1a1a;
+    --socket-snap: #ffd043;
+    --text-main: #f0f0f0;
+    --text-muted: #a0a0a0;
+    --input-bg: #1c1c1c;
+    --input-border: #383838;
+    --accent: #ed9e36;
+    --accent-glow: rgba(237, 158, 54, 0.4);
+    --wire-color: #b0b0b0;
+    --wire-active: #ed9e36;
+    --badge-bg: #181818;
+    --badge-color: #6ee7b7;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.65);
   }
 
+  html[data-theme="cyberpunk"] {
+    --bg-dark: #0c0915;
+    --bg-panel: #161026;
+    --grid-line: #261642;
+    --grid-sub: #170d2b;
+    --node-bg: #18122c;
+    --node-border: #ff007f;
+    --node-selected: #00f0ff;
+    --header-math: #7928ca;
+    --header-input: #ff0055;
+    --header-display: #00c853;
+    --header-graph: #d500f9;
+    --header-slider: #ff9100;
+    --header-logic: #2979ff;
+    --socket-num: #00f0ff;
+    --socket-flow: #00e676;
+    --socket-snap: #ff007f;
+    --text-main: #ffffff;
+    --text-muted: #a79fc2;
+    --input-bg: #0e0a1a;
+    --input-border: #4d237a;
+    --accent: #00f0ff;
+    --accent-glow: rgba(0, 240, 255, 0.4);
+    --wire-color: #00f0ff;
+    --wire-active: #ff007f;
+    --badge-bg: #090514;
+    --badge-color: #00f0ff;
+    --shadow: 0 8px 24px rgba(0, 240, 255, 0.25);
+  }
+
+  html[data-theme="nord"] {
+    --bg-dark: #242933;
+    --bg-panel: #2e3440;
+    --grid-line: #3b4252;
+    --grid-sub: #2e3440;
+    --node-bg: #2e3440;
+    --node-border: #434c5e;
+    --node-selected: #88c0d0;
+    --header-math: #5e81ac;
+    --header-input: #bf616a;
+    --header-display: #a3be8c;
+    --header-graph: #b48ead;
+    --header-slider: #d08770;
+    --header-logic: #81a1c1;
+    --socket-num: #d8dee9;
+    --socket-flow: #a3be8c;
+    --socket-snap: #ebcb8b;
+    --text-main: #eceff4;
+    --text-muted: #9aa5b8;
+    --input-bg: #1f232b;
+    --input-border: #4c566a;
+    --accent: #88c0d0;
+    --accent-glow: rgba(136, 192, 208, 0.35);
+    --wire-color: #88c0d0;
+    --wire-active: #ebcb8b;
+    --badge-bg: #1f232b;
+    --badge-color: #a3be8c;
+    --shadow: 0 8px 24px rgba(0, 0, 0, 0.45);
+  }
+
+  html[data-theme="matrix"] {
+    --bg-dark: #000c02;
+    --bg-panel: #051408;
+    --grid-line: #0b2e13;
+    --grid-sub: #041909;
+    --node-bg: #07190b;
+    --node-border: #00ff41;
+    --node-selected: #39ff14;
+    --header-math: #054018;
+    --header-input: #4d2305;
+    --header-display: #094723;
+    --header-graph: #134f3b;
+    --header-slider: #364408;
+    --header-logic: #083c44;
+    --socket-num: #00ff41;
+    --socket-flow: #39ff14;
+    --socket-snap: #ffff00;
+    --text-main: #e0ffe5;
+    --text-muted: #5da66f;
+    --input-bg: #020b04;
+    --input-border: #0e4c1f;
+    --accent: #00ff41;
+    --accent-glow: rgba(0, 255, 65, 0.4);
+    --wire-color: #00cc33;
+    --wire-active: #39ff14;
+    --badge-bg: #010803;
+    --badge-color: #00ff41;
+    --shadow: 0 8px 24px rgba(0, 255, 65, 0.2);
+  }
+
+  html[data-theme="light"] {
+    --bg-dark: #eef1f5;
+    --bg-panel: #ffffff;
+    --grid-line: #dbe0e8;
+    --grid-sub: #e6ebf2;
+    --node-bg: #ffffff;
+    --node-border: #cfd6e0;
+    --node-selected: #2563eb;
+    --header-math: #3b82f6;
+    --header-input: #ef4444;
+    --header-display: #10b981;
+    --header-graph: #8b5cf6;
+    --header-slider: #f59e0b;
+    --header-logic: #6366f1;
+    --socket-num: #64748b;
+    --socket-flow: #10b981;
+    --socket-snap: #f59e0b;
+    --text-main: #1e293b;
+    --text-muted: #64748b;
+    --input-bg: #f8fafc;
+    --input-border: #cbd5e1;
+    --accent: #2563eb;
+    --accent-glow: rgba(37, 99, 235, 0.3);
+    --wire-color: #475569;
+    --wire-active: #2563eb;
+    --badge-bg: #f1f5f9;
+    --badge-color: #047857;
+    --shadow: 0 8px 20px rgba(0, 0, 0, 0.12);
+  }
+
+  /* ==========================================================================
+     GLOBAL RESET & LAYOUT
+     ========================================================================== */
   * {
     box-sizing: border-box;
     -webkit-tap-highlight-color: transparent;
-    font-family: 'Segoe UI', Roboto, Helvetica, Arial, sans-serif;
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
   }
 
   body, html {
@@ -36,73 +175,153 @@
     overflow: hidden;
     background-color: var(--bg-dark);
     color: var(--text-main);
-    touch-action: none; /* Mencegah browser pull-to-refresh & scroll bawaan */
+    touch-action: none;
+    user-select: none;
   }
 
-  /* Toolbar Responsif (Tidak menabrak UI di Android) */
+  /* ==========================================================================
+     TOOLBAR & HEADER CONTROLS
+     ========================================================================== */
   #toolbar {
     position: fixed;
     top: 0;
     left: 0;
     right: 0;
-    min-height: 44px;
-    background: #232323;
-    border-bottom: 1px solid #111;
+    min-height: 46px;
+    background: var(--bg-panel);
+    border-bottom: 1px solid var(--grid-line);
     display: flex;
     flex-wrap: wrap;
     align-items: center;
-    padding: 5px 8px;
+    padding: 4px 8px;
     gap: 6px;
     z-index: 1000;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
   }
 
-  .brand {
-    font-weight: 700;
-    color: #ed9e36;
-    font-size: 13px;
+  .brand-group {
+    display: flex;
+    align-items: center;
+    gap: 5px;
     margin-right: 4px;
+    font-weight: 700;
+    font-size: 13.5px;
+    color: var(--accent);
+    cursor: pointer;
+  }
+
+  .brand-icon {
+    font-size: 15px;
   }
 
   .btn {
-    background: #383838;
+    background: var(--node-bg);
     color: var(--text-main);
-    border: 1px solid #141414;
-    padding: 5px 9px;
+    border: 1px solid var(--input-border);
+    padding: 5px 10px;
     border-radius: 4px;
     cursor: pointer;
     font-size: 11.5px;
+    font-weight: 500;
+    display: inline-flex;
+    align-items: center;
+    gap: 4px;
+    transition: all 0.15s ease;
     white-space: nowrap;
   }
 
-  .btn:active { background: #2d5a88; }
+  .btn:hover {
+    background: var(--input-border);
+    border-color: var(--accent);
+  }
 
-  .zoom-controls {
+  .btn:active {
+    transform: translateY(1px);
+    background: var(--accent);
+    color: #fff;
+  }
+
+  .btn-primary {
+    background: var(--accent);
+    color: #fff;
+    border-color: transparent;
+    font-weight: 600;
+  }
+
+  .btn-primary:hover {
+    filter: brightness(1.1);
+  }
+
+  .btn-group {
+    display: flex;
+    align-items: center;
+    gap: 2px;
+  }
+
+  .btn-group .btn {
+    border-radius: 0;
+  }
+
+  .btn-group .btn:first-child {
+    border-top-left-radius: 4px;
+    border-bottom-left-radius: 4px;
+  }
+
+  .btn-group .btn:last-child {
+    border-top-right-radius: 4px;
+    border-bottom-right-radius: 4px;
+  }
+
+  .toolbar-sep {
+    width: 1px;
+    height: 20px;
+    background: var(--grid-line);
+    margin: 0 2px;
+  }
+
+  .toolbar-right {
     margin-left: auto;
     display: flex;
     align-items: center;
-    gap: 4px;
+    gap: 5px;
+  }
+
+  .theme-select {
+    background: var(--node-bg);
+    color: var(--text-main);
+    border: 1px solid var(--input-border);
+    padding: 4px 6px;
+    border-radius: 4px;
+    font-size: 11px;
+    outline: none;
+    cursor: pointer;
   }
 
   #zoom-label {
     font-size: 11px;
     color: var(--text-muted);
-    min-width: 36px;
+    min-width: 38px;
     text-align: center;
+    font-family: monospace;
+    font-weight: bold;
   }
 
-  /* Workspace */
+  /* ==========================================================================
+     WORKSPACE & CANVAS TRANSFORM
+     ========================================================================== */
   #workspace {
     position: fixed;
-    top: 44px;
+    top: 46px;
     left: 0;
     right: 0;
     bottom: 0;
+    background-color: var(--bg-dark);
     background-image: 
       linear-gradient(to right, var(--grid-line) 1px, transparent 1px),
       linear-gradient(to bottom, var(--grid-line) 1px, transparent 1px),
       linear-gradient(to right, var(--grid-sub) 1px, transparent 1px),
       linear-gradient(to bottom, var(--grid-sub) 1px, transparent 1px);
-    background-size: 100px 100px, 100px 100px, 20px 20px, 20px 20px;
+    background-size: 120px 120px, 120px 120px, 24px 24px, 24px 24px;
     overflow: hidden;
     touch-action: none;
   }
@@ -111,43 +330,62 @@
     position: absolute;
     top: 0;
     left: 0;
-    width: 3000px;
-    height: 3000px;
+    width: 6000px;
+    height: 6000px;
     transform-origin: 0 0;
+    will-change: transform;
   }
 
   #wire-layer {
     position: absolute;
     top: 0;
     left: 0;
-    width: 3000px;
-    height: 3000px;
+    width: 6000px;
+    height: 6000px;
     pointer-events: none;
     overflow: visible;
     z-index: 5;
   }
 
-  /* Node Card */
+  #nodes-container {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 6000px;
+    height: 6000px;
+    pointer-events: auto;
+    z-index: 10;
+  }
+
+  /* ==========================================================================
+     NODE CARDS & UI COMPONENTS
+     ========================================================================== */
   .node {
     position: absolute;
-    width: 215px;
-    background: rgba(43, 43, 43, 0.97);
+    min-width: 215px;
+    min-height: 120px;
+    background: var(--node-bg);
     border: 1.5px solid var(--node-border);
-    border-radius: 6px;
-    box-shadow: 0 6px 16px rgba(0, 0, 0, 0.6);
+    border-radius: 8px;
+    box-shadow: var(--shadow);
     font-size: 12px;
     z-index: 10;
     user-select: none;
+    display: flex;
+    flex-direction: column;
+    box-sizing: border-box;
+    transition: box-shadow 0.15s ease, border-color 0.15s ease;
   }
 
   .node.selected {
     border-color: var(--node-selected);
-    z-index: 15;
+    box-shadow: 0 0 0 2px var(--node-selected), var(--shadow);
+    z-index: 20;
   }
 
   .node-header {
-    padding: 7px 10px;
-    border-radius: 4.5px 4.5px 0 0;
+    padding: 8px 10px;
+    border-radius: 6.5px 6.5px 0 0;
     font-weight: 600;
     font-size: 12px;
     display: flex;
@@ -156,20 +394,83 @@
     cursor: move;
     color: #fff;
     touch-action: none;
+    gap: 6px;
   }
 
   .header-input { background: var(--header-input); }
   .header-math { background: var(--header-math); }
   .header-display { background: var(--header-display); }
+  .header-graph { background: var(--header-graph); }
+  .header-slider { background: var(--header-slider); }
+  .header-logic { background: var(--header-logic); }
+  .header-bridge { background: #3f51b5; }
 
-  .node-del {
-    background: rgba(0,0,0,0.25);
+  .node-title-wrap {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+    flex: 1;
+    min-width: 0;
+  }
+
+  .node-title {
+    font-weight: 600;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    cursor: text;
+  }
+
+  .node-title-edit-btn {
+    background: transparent;
+    border: none;
+    color: rgba(255, 255, 255, 0.7);
+    cursor: pointer;
+    padding: 1px 3px;
+    font-size: 10px;
+    border-radius: 3px;
+  }
+
+  .node-title-edit-btn:hover {
+    color: #fff;
+    background: rgba(255, 255, 255, 0.2);
+  }
+
+  .node-title-input {
+    background: rgba(0, 0, 0, 0.4);
+    border: 1px solid var(--accent);
+    color: #fff;
+    font-size: 11.5px;
+    padding: 2px 4px;
+    border-radius: 3px;
+    outline: none;
+    width: 100%;
+    font-weight: 600;
+  }
+
+  .node-header-actions {
+    display: flex;
+    align-items: center;
+    gap: 3px;
+  }
+
+  .node-header-btn {
+    background: rgba(0, 0, 0, 0.25);
     border: none;
     border-radius: 3px;
     color: #fff;
     cursor: pointer;
-    font-size: 12px;
-    padding: 2px 6px;
+    font-size: 11px;
+    padding: 2px 5px;
+    transition: background 0.15s;
+  }
+
+  .node-header-btn:hover {
+    background: rgba(255, 255, 255, 0.25);
+  }
+
+  .node-del:hover {
+    background: #ef4444;
   }
 
   .node-body {
@@ -177,6 +478,8 @@
     display: flex;
     flex-direction: column;
     gap: 8px;
+    flex: 1;
+    position: relative;
   }
 
   .node-row {
@@ -185,132 +488,619 @@
     align-items: center;
     justify-content: space-between;
     padding: 0 14px;
-    min-height: 24px;
+    min-height: 26px;
+    gap: 8px;
   }
 
   .row-label {
     color: var(--text-main);
     font-size: 11.5px;
+    font-weight: 500;
+    white-space: nowrap;
   }
 
-  /* Input & Select agar bisa diketik normal di Android */
+  .row-sub {
+    color: var(--text-muted);
+    font-size: 10px;
+  }
+
+  /* Text & Expression Inputs */
   .blender-input, .blender-select {
     background: var(--input-bg);
-    border: 1px solid #111;
+    border: 1px solid var(--input-border);
     color: var(--text-main);
-    border-radius: 3px;
+    border-radius: 4px;
     padding: 4px 6px;
-    font-size: 12px;
-    width: 102px;
+    font-size: 11.5px;
     outline: none;
     text-align: right;
     user-select: text;
     touch-action: auto;
+    transition: border-color 0.15s;
   }
 
   .blender-select {
     text-align: left;
+    cursor: pointer;
   }
 
   .blender-input:focus, .blender-select:focus {
-    border-color: #4772b3;
+    border-color: var(--accent);
+    box-shadow: 0 0 0 1px var(--accent);
   }
 
-  .op-group {
+  .input-full {
+    width: 100%;
+    text-align: left;
+    font-family: 'Consolas', monospace;
+  }
+
+  .quick-chips {
     display: flex;
-    gap: 4px;
-    width: 116px;
+    flex-wrap: wrap;
+    gap: 3px;
+    padding: 0 14px;
   }
 
-  .op-group select { width: 58px; }
-  .op-group input { width: 54px; }
+  .chip-btn {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-muted);
+    font-size: 9.5px;
+    padding: 2px 5px;
+    border-radius: 3px;
+    cursor: pointer;
+    font-family: monospace;
+  }
+
+  .chip-btn:hover {
+    color: var(--accent);
+    border-color: var(--accent);
+  }
+
+  /* Bridge Control Section */
+  .bridge-controls {
+    display: flex;
+    align-items: center;
+    gap: 4px;
+  }
+
+  .bridge-btn {
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    color: var(--text-main);
+    width: 22px;
+    height: 22px;
+    border-radius: 3px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: bold;
+  }
+
+  .bridge-btn:active {
+    background: var(--accent);
+    color: #fff;
+  }
 
   .output-badge {
-    background: #1a1a1a;
-    border: 1px solid #383838;
-    padding: 3px 7px;
-    border-radius: 3px;
+    background: var(--badge-bg);
+    border: 1px solid var(--input-border);
+    padding: 3px 8px;
+    border-radius: 4px;
     font-family: 'Consolas', monospace;
     font-weight: bold;
-    color: #6ee7b7;
+    color: var(--badge-color);
     font-size: 12px;
+    max-width: 150px;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    text-align: right;
   }
 
   .output-badge.hidden-val {
     color: #f59e0b;
   }
 
-  /* Socket diperbesar area sentuhnya untuk layar HP */
-  .socket {
+  /* ==========================================================================
+     SOCKETS & HIT AREAS (Mobile Friendly, Large Touch Target)
+     ========================================================================== */
+  .socket-anchor {
     position: absolute;
-    width: 16px;
-    height: 16px;
-    border-radius: 50%;
-    background: var(--socket-num);
-    border: 2px solid #111;
-    cursor: crosshair;
-    z-index: 25;
+    width: 38px;
+    height: 38px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 30;
     touch-action: none;
+    cursor: crosshair;
   }
 
-  .socket.in { left: -8px; }
-  .socket.out { right: -8px; }
-  .socket.flow { background: var(--socket-flow); }
+  .socket-anchor.in {
+    left: -19px;
+  }
 
-  /* Flow Displayer */
-  .flow-node {
-    width: 350px;
+  .socket-anchor.out {
+    right: -19px;
+  }
+
+  .socket {
+    width: 14px;
+    height: 14px;
+    border-radius: 50%;
+    background: var(--socket-num);
+    border: 2px solid var(--node-border);
+    transition: transform 0.15s ease, box-shadow 0.15s ease;
+    pointer-events: none;
+  }
+
+  .socket.flow {
+    background: var(--socket-flow);
+  }
+
+  .socket.connected {
+    background: var(--accent);
+  }
+
+  .socket-anchor:hover .socket,
+  .socket-anchor.active .socket {
+    transform: scale(1.35);
+    box-shadow: 0 0 8px var(--accent);
+  }
+
+  .socket-anchor.snap-candidate .socket {
+    transform: scale(1.6);
+    background: var(--socket-snap);
+    box-shadow: 0 0 14px var(--socket-snap);
+  }
+
+  .socket-anchor.wiring-source .socket {
+    animation: pulse-ring 1s infinite alternate;
+  }
+
+  @keyframes pulse-ring {
+    0% { transform: scale(1.2); box-shadow: 0 0 4px var(--accent); }
+    100% { transform: scale(1.6); box-shadow: 0 0 16px var(--accent); }
+  }
+
+  /* Multi-Bridge Output List */
+  .bridge-sockets-container {
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+    padding: 4px 0;
+  }
+
+  .bridge-port-row {
+    position: relative;
+    display: flex;
+    align-items: center;
+    justify-content: flex-end;
+    padding: 0 14px;
+    min-height: 22px;
+  }
+
+  .bridge-port-label {
+    font-size: 10px;
+    color: var(--text-muted);
+    font-family: monospace;
+    margin-right: 4px;
+  }
+
+  /* Node Resizer Handle */
+  .node-resizer {
+    position: absolute;
+    right: 2px;
+    bottom: 2px;
+    width: 22px;
+    height: 22px;
+    cursor: nwse-resize;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    opacity: 0.4;
+    touch-action: none;
+    z-index: 25;
+  }
+
+  .node-resizer:hover, .node-resizer:active {
+    opacity: 1;
+  }
+
+  .node-resizer::after {
+    content: '';
+    width: 8px;
+    height: 8px;
+    border-right: 2.5px solid var(--text-muted);
+    border-bottom: 2.5px solid var(--text-muted);
+  }
+
+  /* ==========================================================================
+     SPECIAL NODES: GRAPH, FLOW, SLIDER
+     ========================================================================== */
+  .graph-canvas-wrap {
+    margin: 4px 10px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    padding: 4px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .graph-canvas {
+    width: 100%;
+    height: 110px;
+    background: rgba(0, 0, 0, 0.25);
+    border-radius: 3px;
+    display: block;
+  }
+
+  .graph-meta {
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-size: 9.5px;
+    color: var(--text-muted);
+    font-family: monospace;
+    padding: 0 2px;
   }
 
   .flow-canvas {
-    margin: 4px 10px 4px 10px;
-    background: #1a1a1a;
-    border: 1px solid #111;
+    margin: 4px 10px;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
     border-radius: 4px;
-    padding: 8px;
+    padding: 6px;
     min-height: 125px;
+    overflow-x: auto;
   }
 
-  /* Kabel SVG */
+  .slider-control-wrap {
+    padding: 0 14px;
+    display: flex;
+    flex-direction: column;
+    gap: 4px;
+  }
+
+  .slider-range {
+    width: 100%;
+    accent-color: var(--accent);
+    cursor: pointer;
+  }
+
+  .slider-limits {
+    display: flex;
+    justify-content: space-between;
+    font-size: 10px;
+    color: var(--text-muted);
+  }
+
+  /* ==========================================================================
+     SVG WIRES
+     ========================================================================== */
   path.wire {
     fill: none;
-    stroke: #a6a6a6;
+    stroke: var(--wire-color);
     stroke-width: 2.6px;
     pointer-events: stroke;
     cursor: pointer;
+    transition: stroke 0.15s ease;
+  }
+
+  path.wire:hover {
+    stroke: var(--accent);
+    stroke-width: 3.5px;
   }
 
   path.wire-hit {
     fill: none;
     stroke: transparent;
-    stroke-width: 16px; /* Area sentuh luas di HP untuk memutus kabel */
+    stroke-width: 24px;
     pointer-events: stroke;
     cursor: pointer;
   }
 
   path.wire-active {
     fill: none;
-    stroke: #ed9e36;
-    stroke-width: 2.6px;
+    stroke: var(--wire-active);
+    stroke-width: 2.8px;
     stroke-dasharray: 6, 4;
+    animation: dash-move 0.6s linear infinite;
+  }
+
+  @keyframes dash-move {
+    to { stroke-dashoffset: -20; }
+  }
+
+  /* ==========================================================================
+     MINIMAP
+     ========================================================================== */
+  #minimap-container {
+    position: fixed;
+    right: 12px;
+    bottom: 12px;
+    width: 150px;
+    height: 100px;
+    background: rgba(20, 20, 20, 0.85);
+    border: 1px solid var(--input-border);
+    border-radius: 6px;
+    overflow: hidden;
+    z-index: 500;
+    box-shadow: 0 4px 12px rgba(0, 0, 0, 0.4);
+    backdrop-filter: blur(4px);
+    display: flex;
+    flex-direction: column;
+  }
+
+  #minimap-header {
+    font-size: 9px;
+    font-weight: bold;
+    padding: 2px 6px;
+    background: rgba(0, 0, 0, 0.5);
+    color: var(--text-muted);
+    display: flex;
+    justify-content: space-between;
+  }
+
+  #minimap-canvas {
+    flex: 1;
+    width: 100%;
+    height: 100%;
+    cursor: pointer;
+  }
+
+  /* ==========================================================================
+     MODALS & POPUPS (ADD NODE PALETTE)
+     ========================================================================== */
+  .modal-backdrop {
+    position: fixed;
+    top: 0;
+    left: 0;
+    right: 0;
+    bottom: 0;
+    background: rgba(0, 0, 0, 0.6);
+    backdrop-filter: blur(2px);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    z-index: 2000;
+    opacity: 0;
+    pointer-events: none;
+    transition: opacity 0.15s ease;
+  }
+
+  .modal-backdrop.open {
+    opacity: 1;
+    pointer-events: auto;
+  }
+
+  .modal-panel {
+    background: var(--bg-panel);
+    border: 1px solid var(--input-border);
+    border-radius: 8px;
+    width: 90%;
+    max-width: 440px;
+    max-height: 80vh;
+    box-shadow: 0 16px 40px rgba(0, 0, 0, 0.7);
+    display: flex;
+    flex-direction: column;
+    overflow: hidden;
+    animation: modal-pop 0.2s cubic-bezier(0.16, 1, 0.3, 1);
+  }
+
+  @keyframes modal-pop {
+    from { transform: scale(0.92) translateY(10px); }
+    to { transform: scale(1) translateY(0); }
+  }
+
+  .modal-header {
+    padding: 10px 14px;
+    border-bottom: 1px solid var(--input-border);
+    display: flex;
+    justify-content: space-between;
+    align-items: center;
+    font-weight: 600;
+    font-size: 13px;
+  }
+
+  .modal-close {
+    background: none;
+    border: none;
+    color: var(--text-muted);
+    cursor: pointer;
+    font-size: 16px;
+  }
+
+  .modal-search {
+    padding: 8px 12px;
+    border-bottom: 1px solid var(--grid-line);
+  }
+
+  .modal-search input {
+    width: 100%;
+    background: var(--input-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 4px;
+    color: var(--text-main);
+    padding: 6px 10px;
+    font-size: 12px;
+    outline: none;
+  }
+
+  .modal-search input:focus {
+    border-color: var(--accent);
+  }
+
+  .modal-content {
+    padding: 8px;
+    overflow-y: auto;
+    flex: 1;
+    display: flex;
+    flex-direction: column;
+    gap: 8px;
+  }
+
+  .node-type-category {
+    font-size: 10.5px;
+    font-weight: 700;
+    color: var(--accent);
+    text-transform: uppercase;
+    letter-spacing: 0.5px;
+    padding: 4px 6px;
+  }
+
+  .node-type-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 6px;
+  }
+
+  .node-type-card {
+    background: var(--node-bg);
+    border: 1px solid var(--input-border);
+    border-radius: 5px;
+    padding: 8px 10px;
+    cursor: pointer;
+    display: flex;
+    flex-direction: column;
+    gap: 3px;
+    transition: all 0.15s ease;
+  }
+
+  .node-type-card:hover {
+    background: var(--input-border);
+    border-color: var(--accent);
+    transform: translateY(-1px);
+  }
+
+  .node-type-card-title {
+    font-weight: 600;
+    font-size: 12px;
+    color: var(--text-main);
+    display: flex;
+    align-items: center;
+    gap: 5px;
+  }
+
+  .node-type-card-desc {
+    font-size: 10px;
+    color: var(--text-muted);
+    line-height: 1.3;
+  }
+
+  /* Toast Notification */
+  #toast {
+    position: fixed;
+    bottom: 20px;
+    left: 50%;
+    transform: translateX(-50%) translateY(30px);
+    background: var(--bg-panel);
+    border: 1px solid var(--accent);
+    color: var(--text-main);
+    padding: 7px 16px;
+    border-radius: 20px;
+    font-size: 11.5px;
+    box-shadow: 0 4px 14px rgba(0, 0, 0, 0.4);
+    opacity: 0;
+    transition: all 0.25s ease;
+    pointer-events: none;
+    z-index: 3000;
+    white-space: nowrap;
+  }
+
+  #toast.show {
+    opacity: 1;
+    transform: translateX(-50%) translateY(0);
+  }
+
+  /* Mobile Floating Action Bar */
+  #mobile-fab {
+    display: none;
+    position: fixed;
+    right: 16px;
+    bottom: 16px;
+    z-index: 600;
+  }
+
+  @media (max-width: 600px) {
+    #mobile-fab {
+      display: flex;
+    }
+    #minimap-container {
+      bottom: 74px;
+      width: 120px;
+      height: 80px;
+    }
+    .node-type-grid {
+      grid-template-columns: 1fr;
+    }
+  }
+
+  .fab-btn {
+    width: 48px;
+    height: 48px;
+    border-radius: 50%;
+    background: var(--accent);
+    color: #fff;
+    border: none;
+    box-shadow: 0 4px 16px var(--accent-glow);
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 22px;
+    cursor: pointer;
   }
 </style>
 </head>
 <body>
 
+<!-- TOOLBAR -->
 <div id="toolbar">
-  <div class="brand">◈ Node Calc</div>
-  <button class="btn" onclick="addNode('math')">+ Math</button>
-  <button class="btn" onclick="addNode('input')">+ Input</button>
+  <div class="brand-group" onclick="fitView()">
+    <span class="brand-icon">◈</span>
+    <span>Node Calc 2.0</span>
+  </div>
+
+  <button class="btn btn-primary" onclick="openAddNodeModal()">
+    <span>+</span> Node
+  </button>
+
+  <div class="btn-group">
+    <button class="btn" title="Undo (Ctrl+Z)" onclick="undo()">↶</button>
+    <button class="btn" title="Redo (Ctrl+Y)" onclick="redo()">↷</button>
+  </div>
+
+  <div class="toolbar-sep"></div>
+
+  <button class="btn" onclick="openPresetsModal()">📁 Presets</button>
+  <button class="btn" onclick="tidyGraph()" title="Rapikan posisi node">🪄 Rapikan</button>
   <button class="btn" onclick="resetSchema()">↺ Reset</button>
-  <div class="zoom-controls">
-    <button class="btn" onclick="changeZoom(-0.15)">−</button>
-    <span id="zoom-label">100%</span>
-    <button class="btn" onclick="changeZoom(0.15)">+</button>
-    <button class="btn" onclick="fitView()">Fit</button>
+
+  <div class="toolbar-right">
+    <select class="theme-select" id="theme-selector" onchange="changeTheme(this.value)" title="Ganti Tema">
+      <option value="blender">🌑 Blender</option>
+      <option value="cyberpunk">🌌 Cyberpunk</option>
+      <option value="nord">❄️ Nord</option>
+      <option value="matrix">🟢 Matrix</option>
+      <option value="light">☀️ Light</option>
+    </select>
+
+    <div class="btn-group">
+      <button class="btn" onclick="changeZoom(-0.15)">−</button>
+      <span id="zoom-label">100%</span>
+      <button class="btn" onclick="changeZoom(0.15)">+</button>
+      <button class="btn" onclick="fitView()">Fit</button>
+    </div>
   </div>
 </div>
 
+<!-- WORKSPACE & CANVAS TRANSFORM -->
 <div id="workspace">
   <div id="canvas-transform">
     <svg id="wire-layer"></svg>
@@ -318,354 +1108,566 @@
   </div>
 </div>
 
+<!-- MINIMAP -->
+<div id="minimap-container">
+  <div id="minimap-header">
+    <span>MAP</span>
+    <span id="minimap-count">0 nodes</span>
+  </div>
+  <canvas id="minimap-canvas"></canvas>
+</div>
+
+<!-- FLOATING ACTION BUTTON (MOBILE) -->
+<div id="mobile-fab">
+  <button class="fab-btn" onclick="openAddNodeModal()" title="Add Node">+</button>
+</div>
+
+<!-- ADD NODE PALETTE MODAL -->
+<div class="modal-backdrop" id="add-node-modal" onclick="closeAddNodeModal(event)">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span>Tambah Node Baru</span>
+      <button class="modal-close" onclick="closeAddNodeModal()">✕</button>
+    </div>
+    <div class="modal-search">
+      <input type="text" id="node-search-input" placeholder="Cari tipe node (cth: math, graph, input, slider)..." oninput="filterNodeTypes(this.value)">
+    </div>
+    <div class="modal-content" id="node-type-list">
+      <!-- Generated via JS -->
+    </div>
+  </div>
+</div>
+
+<!-- PRESETS & EXPORT MODAL -->
+<div class="modal-backdrop" id="presets-modal" onclick="closePresetsModal(event)">
+  <div class="modal-panel" onclick="event.stopPropagation()">
+    <div class="modal-header">
+      <span>Graph Presets & Simpan</span>
+      <button class="modal-close" onclick="closePresetsModal()">✕</button>
+    </div>
+    <div class="modal-content" style="gap:10px;">
+      <div class="node-type-category">PILIHAN PRESET</div>
+      <button class="btn" style="text-align:left; padding:8px;" onclick="loadPreset('default')">
+        ⭐ Default Pipeline (Amba & Mas Roni Calc)
+      </button>
+      <button class="btn" style="text-align:left; padding:8px;" onclick="loadPreset('idle')">
+        🚀 Idle Game Exponential (K, M, B, T, aa..zz Demo)
+      </button>
+      <button class="btn" style="text-align:left; padding:8px;" onclick="loadPreset('graph')">
+        📈 Real-Time Waveform & Graph Visualization
+      </button>
+      <button class="btn" style="text-align:left; padding:8px;" onclick="loadPreset('blank')">
+        🧹 Blank Canvas (Kosong)
+      </button>
+
+      <div class="toolbar-sep" style="width:100%; height:1px; margin:6px 0;"></div>
+      <div class="node-type-category">EXPORT / IMPORT JSON</div>
+      <div style="display:flex; gap:6px;">
+        <button class="btn btn-primary" style="flex:1;" onclick="exportGraphJSON()">💾 Export JSON</button>
+        <button class="btn" style="flex:1;" onclick="importGraphJSONPrompt()">📥 Import JSON</button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<!-- TOAST -->
+<div id="toast">Notifikasi</div>
+
+<!-- JAVASCRIPT LOGIC -->
 <script>
+  /* ==========================================================================
+     1. BIGNUM MATHEMATICAL ENGINE & IDLE SUFFIXES (K, M, B, T, aa..zz, aaa..)
+     ========================================================================== */
+  class BigNum {
+    constructor(m = 0, e = 0) {
+      if (m instanceof BigNum) {
+        this.m = m.m;
+        this.e = m.e;
+      } else {
+        this.m = Number(m) || 0;
+        this.e = Number(e) || 0;
+        this.normalize();
+      }
+    }
+
+    static zero() { return new BigNum(0, 0); }
+    static one() { return new BigNum(1, 0); }
+
+    static from(val) {
+      if (val instanceof BigNum) return val;
+      if (typeof val === 'number') return new BigNum(val, 0);
+      if (typeof val === 'string') return parseBigNum(val);
+      return new BigNum(0, 0);
+    }
+
+    normalize() {
+      if (this.m === 0 || !isFinite(this.m) || isNaN(this.m)) {
+        this.m = 0;
+        this.e = 0;
+        return;
+      }
+      let sign = this.m < 0 ? -1 : 1;
+      let absM = Math.abs(this.m);
+      let expShift = Math.floor(Math.log10(absM));
+      absM = absM / Math.pow(10, expShift);
+      this.m = sign * absM;
+      this.e += expShift;
+    }
+
+    add(other) {
+      other = BigNum.from(other);
+      let diff = this.e - other.e;
+      if (diff > 16) return new BigNum(this);
+      if (diff < -16) return new BigNum(other);
+      return new BigNum(this.m + other.m * Math.pow(10, -diff), this.e);
+    }
+
+    sub(other) {
+      other = BigNum.from(other);
+      let diff = this.e - other.e;
+      if (diff > 16) return new BigNum(this);
+      if (diff < -16) return new BigNum(-other.m, other.e);
+      return new BigNum(this.m - other.m * Math.pow(10, -diff), this.e);
+    }
+
+    mul(other) {
+      other = BigNum.from(other);
+      return new BigNum(this.m * other.m, this.e + other.e);
+    }
+
+    div(other) {
+      other = BigNum.from(other);
+      if (other.m === 0) return new BigNum(0, 0);
+      return new BigNum(this.m / other.m, this.e - other.e);
+    }
+
+    pow(exp) {
+      let p = typeof exp === 'number' ? exp : exp.toNumber();
+      if (this.m === 0) return new BigNum(0, 0);
+      let totalLog = p * (Math.log10(Math.abs(this.m)) + this.e);
+      let newE = Math.floor(totalLog);
+      let newM = Math.pow(10, totalLog - newE) * (this.m < 0 && Math.abs(p) % 2 === 1 ? -1 : 1);
+      return new BigNum(newM, newE);
+    }
+
+    mod(other) {
+      other = BigNum.from(other);
+      if (other.m === 0) return new BigNum(0, 0);
+      if (this.e - other.e > 15) return new BigNum(0, 0);
+      let divVal = this.div(other).toNumber();
+      let floorDiv = Math.floor(divVal);
+      return this.sub(other.mul(floorDiv));
+    }
+
+    toNumber() {
+      if (this.e > 308) return this.m > 0 ? Infinity : -Infinity;
+      if (this.e < -308) return 0;
+      return this.m * Math.pow(10, this.e);
+    }
+
+    format(mode = 'auto') {
+      if (this.m === 0) return '0';
+      if (mode === 'scientific') {
+        return this.m.toFixed(3) + 'e+' + this.e;
+      }
+      let absE = this.e;
+      if (absE < 3) {
+        let num = this.toNumber();
+        return Math.abs(num) < 1000 ? (Math.round(num * 10000) / 10000).toString() : num.toFixed(0);
+      }
+      let step = Math.floor(absE / 3);
+      let mantissa = this.m * Math.pow(10, absE % 3);
+      let formattedM = (Math.round(mantissa * 100) / 100).toFixed(mantissa < 10 ? 2 : (mantissa < 100 ? 1 : 0));
+      formattedM = parseFloat(formattedM).toString();
+
+      if (step === 1) return formattedM + 'K';
+      if (step === 2) return formattedM + 'M';
+      if (step === 3) return formattedM + 'B';
+      if (step === 4) return formattedM + 'T';
+      if (step >= 5) {
+        let suffix = getLetterSuffix(step - 5);
+        if (suffix) return formattedM + suffix;
+      }
+      return this.m.toFixed(2) + 'e+' + this.e;
+    }
+  }
+
+  function getLetterSuffix(index) {
+    if (index < 0) return '';
+    const chars = 'abcdefghijklmnopqrstuvwxyz';
+    let offset = index;
+    let len = 2;
+    while (true) {
+      let count = Math.pow(26, len);
+      if (offset < count) {
+        let res = '';
+        for (let pos = len - 1; pos >= 0; pos--) {
+          let p = Math.pow(26, pos);
+          let digit = Math.floor(offset / p) % 26;
+          res += chars[digit];
+          offset %= p;
+        }
+        return res;
+      }
+      offset -= count;
+      len++;
+    }
+  }
+
+  function parseSuffix(s) {
+    s = s.trim().toLowerCase();
+    if (!s) return null;
+    if (s === 'k') return 1;
+    if (s === 'm') return 2;
+    if (s === 'b') return 3;
+    if (s === 't') return 4;
+    if (/^[a-z]{2,}$/.test(s)) {
+      let len = s.length;
+      let offset = 0;
+      for (let l = 2; l < len; l++) offset += Math.pow(26, l);
+      let inner = 0;
+      for (let i = 0; i < len; i++) inner = inner * 26 + (s.charCodeAt(i) - 97);
+      return 5 + offset + inner;
+    }
+    return null;
+  }
+
+  function parseBigNum(str) {
+    if (typeof str !== 'string') return new BigNum(str, 0);
+    str = str.trim();
+    if (!str) return new BigNum(0, 0);
+
+    // Shorthand ^1000 -> 10^1000
+    if (/^\^\s*(\d+)$/.test(str)) {
+      let exp = parseInt(str.replace('^', '').trim());
+      return new BigNum(1, exp);
+    }
+
+    // Match numbers with idle suffix like 1.5K, 20M, 5aa, 10zz
+    let match = str.match(/^([+-]?\d*(?:\.\d+)?(?:e[+-]?\d+)?)\s*([a-zA-Z]*)$/);
+    if (match) {
+      let numPart = match[1] ? parseFloat(match[1]) : 1;
+      let suffixPart = match[2];
+      if (!suffixPart) return new BigNum(numPart, 0);
+      let step = parseSuffix(suffixPart);
+      if (step !== null) {
+        return new BigNum(numPart, step * 3);
+      }
+    }
+
+    let fallback = parseFloat(str);
+    return new BigNum(isNaN(fallback) ? 0 : fallback, 0);
+  }
+
+  function evaluateMathExpression(exprStr, inputBigNum) {
+    exprStr = (exprStr || '').trim();
+    if (!exprStr) return inputBigNum;
+
+    // Shorthand * 66% or 66%
+    let pctMatch = exprStr.match(/^[*]?\s*([0-9.]+)\s*%$/);
+    if (pctMatch) {
+      let pct = parseFloat(pctMatch[1]) / 100;
+      return inputBigNum.mul(pct);
+    }
+
+    // Shorthand operator: ^, +, -, *, /, %
+    let opMatch = exprStr.match(/^([\+\-\*\/\^\%])\s*(.*)$/);
+    if (opMatch) {
+      let op = opMatch[1];
+      let rightPart = opMatch[2].trim();
+      let operand = parseBigNum(rightPart);
+      switch (op) {
+        case '+': return inputBigNum.add(operand);
+        case '-': return inputBigNum.sub(operand);
+        case '*': return inputBigNum.mul(operand);
+        case '/': return inputBigNum.div(operand);
+        case '^': return inputBigNum.pow(operand.toNumber());
+        case '%': return inputBigNum.mod(operand);
+      }
+    }
+
+    // Pure power shorthand: ^1000
+    if (exprStr.startsWith('^')) {
+      let p = parseBigNum(exprStr.slice(1));
+      return inputBigNum.pow(p.toNumber());
+    }
+
+    // Direct constant or number typed in
+    if (/^[+-]?\d/.test(exprStr)) {
+      return parseBigNum(exprStr);
+    }
+
+    // Algebraic expression containing 'x' (e.g. x * 2 + 10, sqrt(x), sin(x))
+    try {
+      let xVal = inputBigNum.toNumber();
+      let safeExpr = exprStr
+        .replace(/\bx\b/g, `(${xVal})`)
+        .replace(/\^/g, '**')
+        .replace(/\bsin\b/g, 'Math.sin')
+        .replace(/\bcos\b/g, 'Math.cos')
+        .replace(/\btan\b/g, 'Math.tan')
+        .replace(/\bsqrt\b/g, 'Math.sqrt')
+        .replace(/\blog\b/g, 'Math.log10')
+        .replace(/\bln\b/g, 'Math.log')
+        .replace(/\babs\b/g, 'Math.abs');
+      let resNum = Function(`'use strict'; return (${safeExpr})`)();
+      return BigNum.from(resNum);
+    } catch (e) {
+      return inputBigNum;
+    }
+  }
+
+  /* ==========================================================================
+     2. APP STATE & GLOBAL CONSTANTS
+     ========================================================================== */
   const toolbar = document.getElementById('toolbar');
   const workspace = document.getElementById('workspace');
   const canvasTransform = document.getElementById('canvas-transform');
   const nodesContainer = document.getElementById('nodes-container');
   const wireLayer = document.getElementById('wire-layer');
   const zoomLabel = document.getElementById('zoom-label');
+  const minimapCanvas = document.getElementById('minimap-canvas');
+  const minimapCtx = minimapCanvas.getContext('2d');
+  const minimapCount = document.getElementById('minimap-count');
 
   let nodes = [];
-  let connections = [];
-  let nextId = 7;
+  let connections = []; // { fromNode, fromPort, toNode, toPort }
+  let nextId = 10;
+  let undoStack = [];
+  let redoStack = [];
 
-  // Viewport Transform State
-  let pan = { x: 15, y: 15 };
+  // Viewport Transform
+  let pan = { x: 40, y: 30 };
   let scale = 1;
 
-  // Interaction State (Pointer Events)
-  let activePointerId = null;
-  let interactionMode = null; // 'pan' | 'drag-node' | 'wire'
+  // Pointer Events & Gesture State (Pinch-to-zoom + Touch Pan)
+  const activePointers = new Map();
+  let interactionMode = null; // 'pan' | 'drag-node' | 'wire' | 'resize'
   let draggingNode = null;
   let dragStartMouse = { x: 0, y: 0 };
   let dragStartPos = { x: 0, y: 0 };
-  let wiringFrom = null;
-  let tempWire = null;
+  let resizingNode = null;
+  let resizeStartMouse = { x: 0, y: 0 };
+  let resizeStartDim = { w: 0, h: 0 };
 
-  function adjustWorkspaceTop() {
-    workspace.style.top = toolbar.offsetHeight + 'px';
+  // Wiring State (Snap radius & Tap-To-Connect)
+  let wiringFrom = null; // { nodeId, portIndex, x, y }
+  let tempWire = null;
+  let currentSnapTarget = null; // HTMLElement socket-anchor
+  let tapWiringActive = false;
+
+  // Real-time animation loop for graph visualizers
+  let graphAnimationTick = 0;
+
+  /* ==========================================================================
+     3. SCHEMA PRESETS & HISTORY MANAGEMENT
+     ========================================================================== */
+  function recordHistory() {
+    undoStack.push(JSON.stringify({ nodes, connections, nextId }));
+    if (undoStack.length > 30) undoStack.shift();
+    redoStack = [];
   }
-  window.addEventListener('resize', adjustWorkspaceTop);
+
+  function undo() {
+    if (undoStack.length === 0) {
+      showToast('Sudah di history paling awal');
+      return;
+    }
+    redoStack.push(JSON.stringify({ nodes, connections, nextId }));
+    const prev = JSON.parse(undoStack.pop());
+    nodes = prev.nodes;
+    connections = prev.connections;
+    nextId = prev.nextId;
+    renderAll();
+    showToast('Undo berhasil');
+  }
+
+  function redo() {
+    if (redoStack.length === 0) {
+      showToast('Tidak ada aksi redo');
+      return;
+    }
+    undoStack.push(JSON.stringify({ nodes, connections, nextId }));
+    const nxt = JSON.parse(redoStack.pop());
+    nodes = nxt.nodes;
+    connections = nxt.connections;
+    nextId = nxt.nextId;
+    renderAll();
+    showToast('Redo berhasil');
+  }
 
   function getDefaultSchema() {
     return {
       nodes: [
-        { id: 1, title: 'Node 1', type: 'input', x: 20, y: 20, inputVal: 1000, op: 'none', opVal: 0, visibility: 'show', bridge: 20 },
-        { id: 2, title: 'Node 2', type: 'math', x: 275, y: 40, inputVal: 0, op: 'mul_pct', opVal: 66, visibility: 'show', bridge: 20 },
-        { id: 4, title: 'Node 4', type: 'math', x: 535, y: 15, inputVal: 0, op: 'sub', opVal: 560, visibility: 'show', bridge: 20 },
-        { id: 6, title: 'Node 6', type: 'math', x: 535, y: 215, inputVal: 0, op: 'mul', opVal: 2, visibility: 'hide', bridge: 10 },
-        { id: 5, title: 'Node 5', type: 'math', x: 790, y: 200, inputVal: 0, op: 'residue', opVal: 1120, visibility: 'show', bridge: 0 },
-        { id: 99, title: 'Flow Displayer', type: 'display', x: 20, y: 270 }
+        { id: 1, title: 'Node 1 (Source)', type: 'input', x: 30, y: 30, width: 220, inputVal: '1000', bridge: 2, visibility: 'show' },
+        { id: 2, title: 'Node 2 (Math)', type: 'math', x: 300, y: 30, width: 220, expr: '* 66%', bridge: 2, visibility: 'show' },
+        { id: 4, title: 'Node 4 (Minus)', type: 'math', x: 570, y: 20, width: 220, expr: '- 560', bridge: 1, visibility: 'show' },
+        { id: 6, title: 'Node 6 (Double)', type: 'math', x: 570, y: 230, width: 220, expr: '* 2', bridge: 1, visibility: 'hide' },
+        { id: 5, title: 'Node 5 (Residue)', type: 'math', x: 840, y: 210, width: 220, expr: '% 1120', bridge: 1, visibility: 'show' },
+        { id: 98, title: 'Live Graph Visualizer', type: 'graph', x: 840, y: 20, width: 240, history: [] },
+        { id: 99, title: 'Flow Displayer', type: 'flow', x: 30, y: 270, width: 360 }
       ],
       connections: [
-        { fromNode: 1, toNode: 2 },
-        { fromNode: 1, toNode: 99 },
-        { fromNode: 2, toNode: 4 },
-        { fromNode: 2, toNode: 6 },
-        { fromNode: 6, toNode: 5 }
+        { fromNode: 1, fromPort: 0, toNode: 2, toPort: 0 },
+        { fromNode: 1, fromPort: 1, toNode: 99, toPort: 0 },
+        { fromNode: 2, fromPort: 0, toNode: 4, toPort: 0 },
+        { fromNode: 2, fromPort: 1, toNode: 6, toPort: 0 },
+        { fromNode: 6, fromPort: 0, toNode: 5, toPort: 0 },
+        { fromNode: 4, fromPort: 0, toNode: 98, toPort: 0 }
       ]
     };
   }
 
   function resetSchema() {
+    recordHistory();
     const schema = getDefaultSchema();
     nodes = schema.nodes;
     connections = schema.connections;
-    nextId = 7;
+    nextId = 10;
     renderAll();
     fitView();
+    showToast('Schema direset ke awal');
   }
 
-  function fitView() {
-    adjustWorkspaceTop();
-    const wsW = workspace.clientWidth || window.innerWidth;
-    const wsH = workspace.clientHeight || (window.innerHeight - 44);
-    const contentW = 1030;
-    const contentH = 490;
-
-    scale = Math.min(wsW / contentW, wsH / contentH, 1);
-    scale = Math.max(0.35, Math.round(scale * 100) / 100);
-    pan.x = 12;
-    pan.y = 12;
-    updateTransform();
-    requestAnimationFrame(drawWires);
+  function loadPreset(key) {
+    recordHistory();
+    closePresetsModal();
+    if (key === 'default') {
+      resetSchema();
+    } else if (key === 'idle') {
+      nodes = [
+        { id: 1, title: 'Base Energy', type: 'input', x: 40, y: 40, width: 220, inputVal: '10aa', bridge: 2, visibility: 'show' },
+        { id: 2, title: 'Multiplier *1.5M', type: 'math', x: 310, y: 40, width: 220, expr: '* 1.5M', bridge: 2, visibility: 'show' },
+        { id: 3, title: 'Power ^2 Boost', type: 'math', x: 580, y: 40, width: 220, expr: '^ 2', bridge: 1, visibility: 'show' },
+        { id: 4, title: 'Idle Scale Output', type: 'display', x: 850, y: 40, width: 230, formatMode: 'auto' }
+      ];
+      connections = [
+        { fromNode: 1, fromPort: 0, toNode: 2, toPort: 0 },
+        { fromNode: 2, fromPort: 0, toNode: 3, toPort: 0 },
+        { fromNode: 3, fromPort: 0, toNode: 4, toPort: 0 }
+      ];
+      renderAll();
+      fitView();
+      showToast('Preset Idle Game dimuat');
+    } else if (key === 'graph') {
+      nodes = [
+        { id: 1, title: 'Phase Slider', type: 'slider', x: 40, y: 50, width: 220, min: 0, max: 100, val: 25, bridge: 1 },
+        { id: 2, title: 'Sine Wave Operator', type: 'math', x: 310, y: 50, width: 220, expr: 'sin(x / 10) * 100', bridge: 1, visibility: 'show' },
+        { id: 3, title: 'Waveform Chart', type: 'graph', x: 580, y: 30, width: 260, history: [] }
+      ];
+      connections = [
+        { fromNode: 1, fromPort: 0, toNode: 2, toPort: 0 },
+        { fromNode: 2, fromPort: 0, toNode: 3, toPort: 0 }
+      ];
+      renderAll();
+      fitView();
+      showToast('Preset Waveform & Graph dimuat');
+    } else if (key === 'blank') {
+      nodes = [];
+      connections = [];
+      renderAll();
+      showToast('Canvas dikosongkan');
+    }
   }
 
-  function changeZoom(delta) {
-    scale = Math.min(1.8, Math.max(0.35, Math.round((scale + delta) * 100) / 100));
-    updateTransform();
-    drawWires();
+  function exportGraphJSON() {
+    const data = JSON.stringify({ nodes, connections, nextId }, null, 2);
+    const blob = new Blob([data], { type: 'application/json' });
+    const url = URL.createObjectURL(blob);
+    const a = document.createElement('a');
+    a.href = url;
+    a.download = `dbgnode_export_${Date.now()}.json`;
+    a.click();
+    URL.revokeObjectURL(url);
+    showToast('JSON graph berhasil diexport!');
   }
+
+  function importGraphJSONPrompt() {
+    const input = prompt('Paste teks JSON graph di sini:');
+    if (!input) return;
+    try {
+      const parsed = JSON.parse(input);
+      if (Array.isArray(parsed.nodes) && Array.isArray(parsed.connections)) {
+        recordHistory();
+        nodes = parsed.nodes;
+        connections = parsed.connections;
+        nextId = parsed.nextId || 20;
+        renderAll();
+        fitView();
+        closePresetsModal();
+        showToast('Graph berhasil diimpor!');
+      } else {
+        alert('Format JSON tidak valid!');
+      }
+    } catch (e) {
+      alert('Gagal membaca JSON: ' + e.message);
+    }
+  }
+
+  /* ==========================================================================
+     4. VIEWPORT & PINCH-TO-ZOOM / MOUSE-WHEEL ENGINE
+     ========================================================================== */
+  function adjustWorkspaceTop() {
+    workspace.style.top = toolbar.offsetHeight + 'px';
+  }
+  window.addEventListener('resize', adjustWorkspaceTop);
 
   function updateTransform() {
     canvasTransform.style.transform = `translate(${pan.x}px, ${pan.y}px) scale(${scale})`;
     zoomLabel.textContent = `${Math.round(scale * 100)}%`;
+    renderMinimap();
   }
 
-  function addNode(type) {
-    const id = nextId++;
-    nodes.push({
-      id,
-      title: `Node ${id}`,
-      type,
-      x: (80 - pan.x) / scale,
-      y: (80 - pan.y) / scale,
-      inputVal: type === 'input' ? 100 : 0,
-      op: type === 'input' ? 'none' : 'add',
-      opVal: type === 'input' ? 0 : 10,
-      visibility: 'show',
-      bridge: 20
-    });
-    renderAll();
+  function changeZoom(delta, pivotScreenX = null, pivotScreenY = null) {
+    const prevScale = scale;
+    const newScale = Math.min(2.5, Math.max(0.2, Math.round((scale + delta) * 100) / 100));
+    if (newScale === prevScale) return;
+
+    const wsRect = workspace.getBoundingClientRect();
+    const px = pivotScreenX !== null ? pivotScreenX - wsRect.left : wsRect.width / 2;
+    const py = pivotScreenY !== null ? pivotScreenY - wsRect.top : wsRect.height / 2;
+
+    const canvasX = (px - pan.x) / prevScale;
+    const canvasY = (py - pan.y) / prevScale;
+
+    scale = newScale;
+    pan.x = px - canvasX * scale;
+    pan.y = py - canvasY * scale;
+
+    updateTransform();
+    drawWires();
   }
 
-  function deleteNode(id) {
-    nodes = nodes.filter(n => n.id !== id);
-    connections = connections.filter(c => c.fromNode !== id && c.toNode !== id);
-    renderAll();
-  }
-
-  function evaluateGraph() {
-    const values = {};
-    for (let pass = 0; pass < nodes.length + 2; pass++) {
-      nodes.forEach(node => {
-        if (node.type === 'display') return;
-        const incoming = connections.find(c => c.toNode === node.id);
-        let baseInput = Number(node.inputVal) || 0;
-
-        if (incoming && values[incoming.fromNode] !== undefined) {
-          baseInput = values[incoming.fromNode].raw;
-        }
-
-        let result = baseInput;
-        const param = Number(node.opVal) || 0;
-
-        switch (node.op) {
-          case 'none': result = baseInput; break;
-          case 'add': result = baseInput + param; break;
-          case 'sub': result = baseInput - param; break;
-          case 'mul': result = baseInput * param; break;
-          case 'div': result = param !== 0 ? baseInput / param : 0; break;
-          case 'mul_pct': result = baseInput * (param / 100); break;
-          case 'residue': result = param !== 0 ? baseInput % param : 0; break;
-        }
-
-        result = Math.round(result * 10000) / 10000;
-        values[node.id] = {
-          input: baseInput,
-          raw: result,
-          isConnected: Boolean(incoming)
-        };
-      });
+  function fitView() {
+    adjustWorkspaceTop();
+    if (nodes.length === 0) {
+      pan = { x: 30, y: 30 };
+      scale = 1;
+      updateTransform();
+      return;
     }
-    return values;
-  }
 
-  function formatOpText(node) {
-    switch (node.op) {
-      case 'none': return '';
-      case 'add': return `+${node.opVal}`;
-      case 'sub': return `-${node.opVal}`;
-      case 'mul': return `×${node.opVal}`;
-      case 'div': return `÷${node.opVal}`;
-      case 'mul_pct': return `*${node.opVal}%`;
-      case 'residue': return `Residue`;
-      default: return '';
-    }
-  }
-
-  function renderAll() {
-    const evalResults = evaluateGraph();
-    nodesContainer.innerHTML = '';
-
-    nodes.forEach(node => {
-      const el = document.createElement('div');
-      el.className = `node ${node.type === 'display' ? 'flow-node' : ''}`;
-      el.style.left = `${node.x}px`;
-      el.style.top = `${node.y}px`;
-      el.dataset.id = node.id;
-
-      if (node.type === 'display') {
-        el.innerHTML = renderFlowDisplayerHTML(node, evalResults);
-      } else {
-        const res = evalResults[node.id] || { input: 0, raw: 0, isConnected: false };
-        const headerClass = node.type === 'input' ? 'header-input' : 'header-math';
-
-        el.innerHTML = `
-          <div class="node-header ${headerClass}">
-            <span>${node.title}</span>
-            <button class="node-del" onclick="deleteNode(${node.id})">✕</button>
-          </div>
-          <div class="node-body">
-            <div class="node-row">
-              <div class="socket in" data-node="${node.id}" data-dir="in"></div>
-              <span class="row-label">Input</span>
-              ${res.isConnected
-                ? `<span class="output-badge" style="color:#93c5fd">${res.input}</span>`
-                : `<input type="number" step="any" class="blender-input" value="${node.inputVal}" onchange="updateNodeField(${node.id}, 'inputVal', this.value)">`
-              }
-              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
-            </div>
-
-            <div class="node-row">
-              <span class="row-label">Operation</span>
-              <div class="op-group">
-                <select class="blender-select" onchange="updateNodeField(${node.id}, 'op', this.value)">
-                  <option value="none" ${node.op === 'none' ? 'selected' : ''}>None</option>
-                  <option value="mul_pct" ${node.op === 'mul_pct' ? 'selected' : ''}>* %</option>
-                  <option value="add" ${node.op === 'add' ? 'selected' : ''}>+</option>
-                  <option value="sub" ${node.op === 'sub' ? 'selected' : ''}>-</option>
-                  <option value="mul" ${node.op === 'mul' ? 'selected' : ''}>×</option>
-                  <option value="div" ${node.op === 'div' ? 'selected' : ''}>÷</option>
-                  <option value="residue" ${node.op === 'residue' ? 'selected' : ''}>Residue</option>
-                </select>
-                ${node.op !== 'none'
-                  ? `<input type="number" step="any" class="blender-input" value="${node.opVal}" onchange="updateNodeField(${node.id}, 'opVal', this.value)">`
-                  : `<input type="text" class="blender-input" value="-" disabled style="opacity:0.4">`
-                }
-              </div>
-              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
-            </div>
-
-            <div class="node-row">
-              <span class="row-label">Output</span>
-              <div style="display:flex; gap:4px; align-items:center;">
-                <select class="blender-select" style="width:56px;" onchange="updateNodeField(${node.id}, 'visibility', this.value)">
-                  <option value="show" ${node.visibility === 'show' ? 'selected' : ''}>Show</option>
-                  <option value="hide" ${node.visibility === 'hide' ? 'selected' : ''}>Hide</option>
-                </select>
-                <span class="output-badge ${node.visibility === 'hide' ? 'hidden-val' : ''}">
-                  ${node.visibility === 'hide' ? 'Hide' : res.raw}
-                </span>
-              </div>
-              <div class="socket out" data-node="${node.id}" data-dir="out"></div>
-            </div>
-
-            <div class="node-row">
-              <span class="row-label">Bridge</span>
-              <input type="number" class="blender-input" style="width:65px;" value="${node.bridge}" onchange="updateNodeField(${node.id}, 'bridge', this.value)">
-            </div>
-          </div>
-        `;
-      }
-
-      // Drag Node via Pointer Events (Support HP & PC)
-      const header = el.querySelector('.node-header');
-      header.addEventListener('pointerdown', (e) => {
-        if (e.target.classList.contains('node-del')) return;
-        e.stopPropagation();
-        activePointerId = e.pointerId;
-        interactionMode = 'drag-node';
-        draggingNode = node;
-        dragStartMouse = { x: e.clientX, y: e.clientY };
-        dragStartPos = { x: node.x, y: node.y };
-        document.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
-        el.classList.add('selected');
-      });
-
-      nodesContainer.appendChild(el);
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    nodes.forEach(n => {
+      minX = Math.min(minX, n.x);
+      minY = Math.min(minY, n.y);
+      maxX = Math.max(maxX, n.x + (n.width || 220));
+      maxY = Math.max(maxY, n.y + (n.height || 180));
     });
 
-    bindSocketEvents();
+    const padding = 60;
+    const contentW = maxX - minX + padding * 2;
+    const contentH = maxY - minY + padding * 2;
+    const wsW = workspace.clientWidth || window.innerWidth;
+    const wsH = workspace.clientHeight || (window.innerHeight - 46);
+
+    scale = Math.min(wsW / contentW, wsH / contentH, 1.2);
+    scale = Math.max(0.35, Math.round(scale * 100) / 100);
+    pan.x = (wsW - contentW * scale) / 2 - minX * scale + padding * scale;
+    pan.y = (wsH - contentH * scale) / 2 - minY * scale + padding * scale;
+
+    updateTransform();
     requestAnimationFrame(drawWires);
-  }
-
-  function renderFlowDisplayerHTML(displayNode, evalResults) {
-    const incoming = connections.find(c => c.toNode === displayNode.id);
-    if (!incoming) {
-      return `
-        <div class="node-header header-display"><span>${displayNode.title}</span></div>
-        <div class="node-body">
-          <div class="node-row">
-            <div class="socket in flow" data-node="${displayNode.id}" data-dir="in"></div>
-            <span class="row-label" style="color:#9e9e9e">Tarik output ke titik hijau kiri...</span>
-          </div>
-        </div>
-      `;
-    }
-
-    const rootId = incoming.fromNode;
-    const rootVal = evalResults[rootId]?.raw ?? 0;
-    const level1 = connections
-      .filter(c => c.fromNode === rootId && c.toNode !== displayNode.id)
-      .map(c => nodes.find(n => n.id === c.toNode))
-      .filter(Boolean);
-
-    let diagramSVG = `<svg width="100%" height="115" viewBox="0 0 330 115">`;
-    diagramSVG += drawFlowBox(6, 36, 54, 30, rootVal, false);
-
-    if (level1.length > 0) {
-      const n2 = level1[0];
-      const n2Val = n2.visibility === 'hide' ? '-' : (evalResults[n2.id]?.raw ?? 0);
-      diagramSVG += drawFlowArrow(60, 51, 105, 51, formatOpText(n2));
-      diagramSVG += drawFlowBox(105, 36, 54, 30, n2Val, n2.visibility === 'hide');
-
-      const level2 = connections
-        .filter(c => c.fromNode === n2.id && c.toNode !== displayNode.id)
-        .map(c => nodes.find(n => n.id === c.toNode))
-        .filter(Boolean);
-
-      level2.forEach((child, idx) => {
-        const yPos = idx === 0 ? 10 : 72;
-        const cVal = child.visibility === 'hide' ? '-' : (evalResults[child.id]?.raw ?? 0);
-        diagramSVG += drawFlowArrow(159, 51, 200, yPos + 14, formatOpText(child));
-        diagramSVG += drawFlowBox(200, yPos, 46, 26, cVal, child.visibility === 'hide');
-
-        const level3 = connections
-          .filter(c => c.fromNode === child.id && c.toNode !== displayNode.id)
-          .map(c => nodes.find(n => n.id === c.toNode))
-          .filter(Boolean);
-
-        if (level3.length > 0) {
-          const grandChild = level3[0];
-          const gcVal = grandChild.visibility === 'hide' ? '-' : (evalResults[grandChild.id]?.raw ?? 0);
-          diagramSVG += drawFlowArrow(246, yPos + 13, 276, yPos + 13, formatOpText(grandChild));
-          diagramSVG += drawFlowBox(276, yPos, 46, 26, gcVal, grandChild.visibility === 'hide');
-        }
-      });
-    }
-
-    diagramSVG += `</svg>`;
-
-    return `
-      <div class="node-header header-display"><span>${displayNode.title}</span></div>
-      <div class="node-body" style="position:relative;">
-        <div class="socket in flow" style="top:14px;" data-node="${displayNode.id}" data-dir="in"></div>
-        <div class="flow-canvas">${diagramSVG}</div>
-      </div>
-    `;
-  }
-
-  function drawFlowBox(x, y, w, h, text, isHidden) {
-    return `
-      <g>
-        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="#262626" stroke="${isHidden ? '#f59e0b' : '#6ee7b7'}" stroke-width="1.3"/>
-        <text x="${x + w/2}" y="${y + h/2 + 4}" fill="${isHidden ? '#f59e0b' : '#ffffff'}" font-size="11.5" font-family="Consolas, monospace" font-weight="bold" text-anchor="middle">${text}</text>
-      </g>
-    `;
-  }
-
-  function drawFlowArrow(x1, y1, x2, y2, label) {
-    const midX = (x1 + x2) / 2;
-    const midY = (y1 + y2) / 2 - 5;
-    return `
-      <g>
-        <path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="#888" stroke-width="1.4"/>
-        <text x="${midX}" y="${midY}" fill="#93c5fd" font-size="9" font-family="sans-serif" text-anchor="middle">${label}</text>
-      </g>
-    `;
-  }
-
-  function updateNodeField(id, field, value) {
-    const node = nodes.find(n => n.id === id);
-    if (!node) return;
-    if (field === 'inputVal' || field === 'opVal' || field === 'bridge') {
-      node[field] = parseFloat(value) || 0;
-    } else {
-      node[field] = value;
-    }
-    renderAll();
   }
 
   function screenToCanvas(clientX, clientY) {
@@ -676,66 +1678,755 @@
     };
   }
 
-  function bindSocketEvents() {
-    document.querySelectorAll('.socket').forEach(sock => {
-      sock.addEventListener('pointerdown', (e) => {
+  // Tidy / Auto-Arrange Nodes Cleanly Left-To-Right
+  function tidyGraph() {
+    recordHistory();
+    const sorted = [...nodes].sort((a, b) => a.x - b.x);
+    let startX = 40;
+    let startY = 40;
+    let col = 0;
+    let row = 0;
+
+    sorted.forEach((node, idx) => {
+      node.x = startX + col * 270;
+      node.y = startY + row * 220;
+      row++;
+      if (row > 2) {
+        row = 0;
+        col++;
+      }
+    });
+
+    renderAll();
+    fitView();
+    showToast('Posisi node dirapikan!');
+  }
+
+  /* ==========================================================================
+     5. GRAPH EVALUATION & COMPUTATION PIPELINE
+     ========================================================================== */
+  function evaluateGraph() {
+    const values = {};
+
+    for (let pass = 0; pass < nodes.length + 2; pass++) {
+      nodes.forEach(node => {
+        if (node.type === 'flow' || node.type === 'graph') return;
+
+        let incomingConn = connections.find(c => c.toNode === node.id && (c.toPort === 0 || c.toPort === undefined));
+        let bridgeConn = connections.find(c => c.toNode === node.id && c.toPort === 99); // Bridge input port
+
+        let baseVal = BigNum.zero();
+        let isConnected = Boolean(incomingConn);
+
+        if (incomingConn && values[incomingConn.fromNode] !== undefined) {
+          baseVal = values[incomingConn.fromNode].raw;
+        } else if (node.type === 'input') {
+          baseVal = parseBigNum(node.inputVal || '0');
+        } else if (node.type === 'slider') {
+          baseVal = BigNum.from(node.val ?? 50);
+        } else if (node.type === 'constant') {
+          baseVal = BigNum.from(node.constVal ?? 3.14159);
+        } else {
+          baseVal = parseBigNum(node.inputVal || '0');
+        }
+
+        // Bridge count can be input from another node or local field
+        let effectiveBridge = node.bridge ?? 1;
+        if (bridgeConn && values[bridgeConn.fromNode] !== undefined) {
+          effectiveBridge = Math.max(1, Math.min(6, Math.floor(values[bridgeConn.fromNode].raw.toNumber())));
+        }
+
+        let result = baseVal;
+        if (node.type === 'math') {
+          result = evaluateMathExpression(node.expr, baseVal);
+        } else if (node.type === 'logic') {
+          let thresh = parseBigNum(node.threshVal || '0');
+          let cond = false;
+          let numVal = baseVal.toNumber();
+          let numThresh = thresh.toNumber();
+          if (node.logicOp === 'gt') cond = numVal > numThresh;
+          else if (node.logicOp === 'lt') cond = numVal < numThresh;
+          else if (node.logicOp === 'gte') cond = numVal >= numThresh;
+          else if (node.logicOp === 'lte') cond = numVal <= numThresh;
+          else if (node.logicOp === 'eq') cond = numVal === numThresh;
+          result = BigNum.from(cond ? 1 : 0);
+        }
+
+        values[node.id] = {
+          input: baseVal,
+          raw: result,
+          effectiveBridge,
+          isConnected
+        };
+      });
+    }
+
+    // Update real-time history for graph visualizer nodes
+    nodes.forEach(node => {
+      if (node.type === 'graph') {
+        const inConn = connections.find(c => c.toNode === node.id);
+        let sample = 0;
+        if (inConn && values[inConn.fromNode] !== undefined) {
+          sample = values[inConn.fromNode].raw.toNumber();
+        }
+        if (!node.history) node.history = [];
+        node.history.push(sample);
+        if (node.history.length > 50) node.history.shift();
+      }
+    });
+
+    return values;
+  }
+
+  /* ==========================================================================
+     6. NODE RENDERING & DOM TEMPLATES
+     ========================================================================== */
+  function renderAll() {
+    const evalResults = evaluateGraph();
+    nodesContainer.innerHTML = '';
+
+    nodes.forEach(node => {
+      const el = document.createElement('div');
+      el.className = 'node';
+      el.style.left = `${node.x}px`;
+      el.style.top = `${node.y}px`;
+      if (node.width) el.style.width = `${node.width}px`;
+      if (node.height) el.style.minHeight = `${node.height}px`;
+      el.dataset.id = node.id;
+
+      const res = evalResults[node.id] || { input: BigNum.zero(), raw: BigNum.zero(), effectiveBridge: node.bridge || 1, isConnected: false };
+
+      let headerClass = 'header-math';
+      if (node.type === 'input') headerClass = 'header-input';
+      else if (node.type === 'display') headerClass = 'header-display';
+      else if (node.type === 'graph') headerClass = 'header-graph';
+      else if (node.type === 'slider') headerClass = 'header-slider';
+      else if (node.type === 'logic') headerClass = 'header-logic';
+      else if (node.type === 'bridge') headerClass = 'header-bridge';
+
+      let bodyHTML = '';
+      if (node.type === 'flow') {
+        bodyHTML = renderFlowDisplayerHTML(node, evalResults);
+      } else if (node.type === 'graph') {
+        bodyHTML = renderGraphNodeHTML(node, evalResults);
+      } else if (node.type === 'slider') {
+        bodyHTML = renderSliderNodeHTML(node, res);
+      } else if (node.type === 'display') {
+        bodyHTML = renderDisplayNodeHTML(node, res);
+      } else {
+        bodyHTML = renderStandardNodeHTML(node, res);
+      }
+
+      el.innerHTML = `
+        <div class="node-header ${headerClass}">
+          <div class="node-title-wrap">
+            <span class="node-title" id="title-text-${node.id}" title="Klik atau dobel-klik untuk rename">${escapeHTML(node.title)}</span>
+            <button class="node-title-edit-btn" onclick="startRenameNode(${node.id})">✎</button>
+          </div>
+          <div class="node-header-actions">
+            <button class="node-header-btn" onclick="duplicateNode(${node.id})" title="Duplicate">⎘</button>
+            <button class="node-header-btn node-del" onclick="deleteNode(${node.id})" title="Hapus">✕</button>
+          </div>
+        </div>
+        <div class="node-body">
+          ${bodyHTML}
+        </div>
+        <div class="node-resizer" data-id="${node.id}" title="Tarik untuk perbesar/perkecil"></div>
+      `;
+
+      // Header drag interaction
+      const headerEl = el.querySelector('.node-header');
+      headerEl.addEventListener('pointerdown', (e) => {
+        if (e.target.closest('.node-header-btn') || e.target.closest('.node-title-input')) return;
         e.stopPropagation();
-        const nodeId = parseInt(sock.dataset.node);
-        const dir = sock.dataset.dir;
+        interactionMode = 'drag-node';
+        draggingNode = node;
+        dragStartMouse = { x: e.clientX, y: e.clientY };
+        dragStartPos = { x: node.x, y: node.y };
+        document.querySelectorAll('.node').forEach(n => n.classList.remove('selected'));
+        el.classList.add('selected');
+      });
+
+      // Resizer corner interaction
+      const resizerEl = el.querySelector('.node-resizer');
+      resizerEl.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        interactionMode = 'resize';
+        resizingNode = node;
+        resizeStartMouse = { x: e.clientX, y: e.clientY };
+        resizeStartDim = { w: el.offsetWidth, h: el.offsetHeight };
+      });
+
+      nodesContainer.appendChild(el);
+    });
+
+    // Draw embedded canvas charts
+    nodes.forEach(node => {
+      if (node.type === 'graph') {
+        drawGraphNodeCanvas(node);
+      }
+    });
+
+    bindSocketEvents();
+    renderMinimap();
+    requestAnimationFrame(drawWires);
+  }
+
+  function escapeHTML(str) {
+    return (str || '').replace(/[&<>'"]/g, tag => ({
+      '&': '&amp;',
+      '<': '&lt;',
+      '>': '&gt;',
+      "'": '&#39;',
+      '"': '&quot;'
+    }[tag] || tag));
+  }
+
+  /* ==========================================================================
+     7. SPECIALIZED NODE BODY BUILDERS
+     ========================================================================== */
+  function renderStandardNodeHTML(node, res) {
+    const isInputType = node.type === 'input';
+    const bridgeCount = res.effectiveBridge || node.bridge || 1;
+
+    // Build right-side bridge output sockets
+    let bridgeOutputsHTML = '';
+    for (let p = 0; p < bridgeCount; p++) {
+      bridgeOutputsHTML += `
+        <div class="bridge-port-row">
+          <span class="bridge-port-label">${bridgeCount > 1 ? 'Out ' + (p + 1) : 'Out'}</span>
+          <div class="socket-anchor out" data-node="${node.id}" data-dir="out" data-port="${p}">
+            <div class="socket"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <!-- Main Input Row -->
+      <div class="node-row">
+        <div class="socket-anchor in" data-node="${node.id}" data-dir="in" data-port="0">
+          <div class="socket ${res.isConnected ? 'connected' : ''}"></div>
+        </div>
+        <span class="row-label">Input</span>
+        ${res.isConnected
+          ? `<span class="output-badge" style="color:var(--accent)">${res.input.format()}</span>`
+          : `<input type="text" class="blender-input" style="width:110px;" value="${escapeHTML(node.inputVal ?? '100')}" placeholder="Cth: 100, 1M, 1aa" onchange="updateNodeField(${node.id}, 'inputVal', this.value)">`
+        }
+      </div>
+
+      <!-- Quick Chips for Suffixes -->
+      ${!res.isConnected ? `
+        <div class="quick-chips">
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, 'K')">K</span>
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, 'M')">M</span>
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, 'B')">B</span>
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, 'T')">T</span>
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, 'aa')">aa</span>
+          <span class="chip-btn" onclick="appendInputVal(${node.id}, '^1000')">^1000</span>
+        </div>
+      ` : ''}
+
+      <!-- Math Expression Row (Typing directly like ^1000, *66%, +50) -->
+      ${!isInputType ? `
+        <div class="node-row" style="flex-direction:column; align-items:flex-start; gap:3px;">
+          <div style="display:flex; justify-content:space-between; width:100%;">
+            <span class="row-label">Formula / Op</span>
+            <span class="row-sub">Cth: *66%, ^2, -560</span>
+          </div>
+          <input type="text" class="blender-input input-full" value="${escapeHTML(node.expr ?? '+ 10')}" placeholder="^1000, +50, *2, /4, %10" onchange="updateNodeField(${node.id}, 'expr', this.value)">
+        </div>
+      ` : ''}
+
+      <!-- Output Row -->
+      <div class="node-row">
+        <span class="row-label">Output</span>
+        <div style="display:flex; gap:4px; align-items:center;">
+          <select class="blender-select" style="width:58px;" onchange="updateNodeField(${node.id}, 'visibility', this.value)">
+            <option value="show" ${node.visibility !== 'hide' ? 'selected' : ''}>Show</option>
+            <option value="hide" ${node.visibility === 'hide' ? 'selected' : ''}>Hide</option>
+          </select>
+          <span class="output-badge ${node.visibility === 'hide' ? 'hidden-val' : ''}">
+            ${node.visibility === 'hide' ? 'Hide' : res.raw.format()}
+          </span>
+        </div>
+      </div>
+
+      <!-- Bridge / Output Ports Section -->
+      <div class="node-row" style="border-top:1px dashed var(--input-border); padding-top:6px;">
+        <div class="socket-anchor in" data-node="${node.id}" data-dir="in" data-port="99" title="Kabel input ke Bridge">
+          <div class="socket"></div>
+        </div>
+        <span class="row-label">Bridge Out</span>
+        <div class="bridge-controls">
+          <button class="bridge-btn" onclick="stepBridge(${node.id}, -1)">−</button>
+          <input type="number" min="1" max="6" class="blender-input" style="width:42px; text-align:center;" value="${bridgeCount}" onchange="updateNodeField(${node.id}, 'bridge', this.value)">
+          <button class="bridge-btn" onclick="stepBridge(${node.id}, 1)">+</button>
+        </div>
+      </div>
+
+      <!-- Sockets on the right edge corresponding exactly to Bridge Count -->
+      <div class="bridge-sockets-container">
+        ${bridgeOutputsHTML}
+      </div>
+    `;
+  }
+
+  function renderSliderNodeHTML(node, res) {
+    const bridgeCount = node.bridge || 1;
+    let bridgeOutputsHTML = '';
+    for (let p = 0; p < bridgeCount; p++) {
+      bridgeOutputsHTML += `
+        <div class="bridge-port-row">
+          <span class="bridge-port-label">Out</span>
+          <div class="socket-anchor out" data-node="${node.id}" data-dir="out" data-port="${p}">
+            <div class="socket"></div>
+          </div>
+        </div>
+      `;
+    }
+
+    return `
+      <div class="slider-control-wrap">
+        <div style="display:flex; justify-content:space-between; align-items:center;">
+          <span class="row-label">Value</span>
+          <span class="output-badge">${node.val ?? 50}</span>
+        </div>
+        <input type="range" class="slider-range" min="${node.min ?? 0}" max="${node.max ?? 100}" step="${node.step ?? 1}" value="${node.val ?? 50}" oninput="updateNodeField(${node.id}, 'val', parseFloat(this.value))">
+        <div class="slider-limits">
+          <span>Min: ${node.min ?? 0}</span>
+          <span>Max: ${node.max ?? 100}</span>
+        </div>
+      </div>
+      <div class="bridge-sockets-container">
+        ${bridgeOutputsHTML}
+      </div>
+    `;
+  }
+
+  function renderDisplayNodeHTML(node, res) {
+    return `
+      <div class="node-row">
+        <div class="socket-anchor in" data-node="${node.id}" data-dir="in" data-port="0">
+          <div class="socket ${res.isConnected ? 'connected' : ''}"></div>
+        </div>
+        <span class="row-label">Format</span>
+        <select class="blender-select" onchange="updateNodeField(${node.id}, 'formatMode', this.value)">
+          <option value="auto" ${node.formatMode === 'auto' ? 'selected' : ''}>Idle Suffix (aa..zz)</option>
+          <option value="scientific" ${node.formatMode === 'scientific' ? 'selected' : ''}>Scientific (e+)</option>
+        </select>
+      </div>
+      <div style="padding:8px 14px; text-align:center;">
+        <div style="font-size:18px; font-weight:bold; color:var(--badge-color); font-family:monospace; word-break:break-all;">
+          ${res.raw.format(node.formatMode || 'auto')}
+        </div>
+        <div style="font-size:10px; color:var(--text-muted); margin-top:4px;">
+          Raw Exponent: 10^${res.raw.e}
+        </div>
+      </div>
+    `;
+  }
+
+  function renderGraphNodeHTML(node, evalResults) {
+    const inConn = connections.find(c => c.toNode === node.id);
+    const curVal = inConn && evalResults[inConn.fromNode] ? evalResults[inConn.fromNode].raw.format() : '0';
+
+    return `
+      <div class="node-row">
+        <div class="socket-anchor in" data-node="${node.id}" data-dir="in" data-port="0">
+          <div class="socket ${inConn ? 'connected' : ''}"></div>
+        </div>
+        <span class="row-label">Live Signal</span>
+        <span class="output-badge">${curVal}</span>
+      </div>
+      <div class="graph-canvas-wrap">
+        <canvas class="graph-canvas" id="graph-canvas-${node.id}" width="220" height="110"></canvas>
+        <div class="graph-meta">
+          <span id="graph-min-${node.id}">Min: 0</span>
+          <span id="graph-max-${node.id}">Max: 0</span>
+        </div>
+      </div>
+    `;
+  }
+
+  function drawGraphNodeCanvas(node) {
+    const canvas = document.getElementById(`graph-canvas-${node.id}`);
+    if (!canvas) return;
+    const ctx = canvas.getContext('2d');
+    const w = canvas.width;
+    const h = canvas.height;
+    ctx.clearRect(0, 0, w, h);
+
+    const hist = node.history || [];
+    if (hist.length < 2) {
+      ctx.fillStyle = '#666';
+      ctx.font = '10px monospace';
+      ctx.textAlign = 'center';
+      ctx.fillText('Menunggu data input...', w / 2, h / 2);
+      return;
+    }
+
+    let min = Math.min(...hist);
+    let max = Math.max(...hist);
+    if (min === max) { min -= 1; max += 1; }
+
+    const minLabel = document.getElementById(`graph-min-${node.id}`);
+    const maxLabel = document.getElementById(`graph-max-${node.id}`);
+    if (minLabel) minLabel.textContent = `Min: ${min.toFixed(1)}`;
+    if (maxLabel) maxLabel.textContent = `Max: ${max.toFixed(1)}`;
+
+    // Draw background grid lines
+    ctx.strokeStyle = 'rgba(255, 255, 255, 0.08)';
+    ctx.lineWidth = 1;
+    for (let y = 0; y <= h; y += 22) {
+      ctx.beginPath();
+      ctx.moveTo(0, y);
+      ctx.lineTo(w, y);
+      ctx.stroke();
+    }
+
+    // Draw waveform line & gradient fill
+    const stepX = w / (hist.length - 1);
+    const grad = ctx.createLinearGradient(0, 0, 0, h);
+    grad.addColorStop(0, 'rgba(0, 240, 255, 0.35)');
+    grad.addColorStop(1, 'rgba(0, 240, 255, 0.0)');
+
+    ctx.beginPath();
+    hist.forEach((val, i) => {
+      const x = i * stepX;
+      const y = h - ((val - min) / (max - min)) * (h - 14) - 7;
+      if (i === 0) ctx.moveTo(x, y);
+      else ctx.lineTo(x, y);
+    });
+
+    ctx.strokeStyle = '#00f0ff';
+    ctx.lineWidth = 2;
+    ctx.stroke();
+
+    // Fill area under line
+    ctx.lineTo(w, h);
+    ctx.lineTo(0, h);
+    ctx.fillStyle = grad;
+    ctx.fill();
+  }
+
+  function renderFlowDisplayerHTML(displayNode, evalResults) {
+    const incoming = connections.find(c => c.toNode === displayNode.id);
+    if (!incoming) {
+      return `
+        <div class="node-row">
+          <div class="socket-anchor in" data-node="${displayNode.id}" data-dir="in" data-port="0">
+            <div class="socket flow"></div>
+          </div>
+          <span class="row-label" style="color:var(--text-muted)">Hubungkan output ke soket ini...</span>
+        </div>
+      `;
+    }
+
+    const rootId = incoming.fromNode;
+    const rootVal = evalResults[rootId]?.raw ? evalResults[rootId].raw.format() : '0';
+
+    const level1 = connections
+      .filter(c => c.fromNode === rootId && c.toNode !== displayNode.id)
+      .map(c => nodes.find(n => n.id === c.toNode))
+      .filter(Boolean);
+
+    let diagramSVG = `<svg width="100%" height="115" viewBox="0 0 330 115">`;
+    diagramSVG += drawFlowBox(6, 36, 56, 30, rootVal, false);
+
+    if (level1.length > 0) {
+      const n2 = level1[0];
+      const n2Val = n2.visibility === 'hide' ? '-' : (evalResults[n2.id]?.raw ? evalResults[n2.id].raw.format() : '0');
+      diagramSVG += drawFlowArrow(62, 51, 105, 51, n2.expr || '');
+      diagramSVG += drawFlowBox(105, 36, 56, 30, n2Val, n2.visibility === 'hide');
+
+      const level2 = connections
+        .filter(c => c.fromNode === n2.id && c.toNode !== displayNode.id)
+        .map(c => nodes.find(n => n.id === c.toNode))
+        .filter(Boolean);
+
+      level2.forEach((child, idx) => {
+        const yPos = idx === 0 ? 10 : 72;
+        const cVal = child.visibility === 'hide' ? '-' : (evalResults[child.id]?.raw ? evalResults[child.id].raw.format() : '0');
+        diagramSVG += drawFlowArrow(161, 51, 200, yPos + 14, child.expr || '');
+        diagramSVG += drawFlowBox(200, yPos, 48, 26, cVal, child.visibility === 'hide');
+
+        const level3 = connections
+          .filter(c => c.fromNode === child.id && c.toNode !== displayNode.id)
+          .map(c => nodes.find(n => n.id === c.toNode))
+          .filter(Boolean);
+
+        if (level3.length > 0) {
+          const grandChild = level3[0];
+          const gcVal = grandChild.visibility === 'hide' ? '-' : (evalResults[grandChild.id]?.raw ? evalResults[grandChild.id].raw.format() : '0');
+          diagramSVG += drawFlowArrow(248, yPos + 13, 276, yPos + 13, grandChild.expr || '');
+          diagramSVG += drawFlowBox(276, yPos, 48, 26, gcVal, grandChild.visibility === 'hide');
+        }
+      });
+    }
+
+    diagramSVG += `</svg>`;
+
+    return `
+      <div class="node-row" style="margin-bottom:4px;">
+        <div class="socket-anchor in" data-node="${displayNode.id}" data-dir="in" data-port="0">
+          <div class="socket flow"></div>
+        </div>
+        <span class="row-label">Pipeline Tree View</span>
+      </div>
+      <div class="flow-canvas">${diagramSVG}</div>
+    `;
+  }
+
+  function drawFlowBox(x, y, w, h, text, isHidden) {
+    return `
+      <g>
+        <rect x="${x}" y="${y}" width="${w}" height="${h}" rx="4" fill="rgba(0,0,0,0.4)" stroke="${isHidden ? '#f59e0b' : '#6ee7b7'}" stroke-width="1.3"/>
+        <text x="${x + w/2}" y="${y + h/2 + 4}" fill="${isHidden ? '#f59e0b' : '#ffffff'}" font-size="11" font-family="Consolas, monospace" font-weight="bold" text-anchor="middle">${escapeHTML(text)}</text>
+      </g>
+    `;
+  }
+
+  function drawFlowArrow(x1, y1, x2, y2, label) {
+    const midX = (x1 + x2) / 2;
+    const midY = (y1 + y2) / 2 - 5;
+    return `
+      <g>
+        <path d="M ${x1} ${y1} C ${midX} ${y1}, ${midX} ${y2}, ${x2} ${y2}" fill="none" stroke="var(--wire-color)" stroke-width="1.4"/>
+        <text x="${midX}" y="${midY}" fill="var(--accent)" font-size="8.5" font-family="sans-serif" text-anchor="middle">${escapeHTML(label)}</text>
+      </g>
+    `;
+  }
+
+  /* ==========================================================================
+     8. NODE ACTIONS & MODIFICATIONS
+     ========================================================================== */
+  function updateNodeField(id, field, value) {
+    const node = nodes.find(n => n.id === id);
+    if (!node) return;
+    recordHistory();
+    if (field === 'bridge') {
+      node.bridge = Math.max(1, Math.min(6, parseInt(value) || 1));
+    } else {
+      node[field] = value;
+    }
+    renderAll();
+  }
+
+  function stepBridge(id, delta) {
+    const node = nodes.find(n => n.id === id);
+    if (!node) return;
+    recordHistory();
+    node.bridge = Math.max(1, Math.min(6, (node.bridge || 1) + delta));
+    renderAll();
+  }
+
+  function appendInputVal(id, str) {
+    const node = nodes.find(n => n.id === id);
+    if (!node) return;
+    recordHistory();
+    if (str.startsWith('^')) {
+      node.inputVal = str;
+    } else {
+      let cur = (node.inputVal || '').replace(/[a-zA-Z]+$/, '');
+      if (!cur) cur = '1';
+      node.inputVal = cur + str;
+    }
+    renderAll();
+  }
+
+  function startRenameNode(id) {
+    const titleSpan = document.getElementById(`title-text-${id}`);
+    if (!titleSpan) return;
+    const currentTitle = titleSpan.textContent;
+    const input = document.createElement('input');
+    input.type = 'text';
+    input.className = 'node-title-input';
+    input.value = currentTitle;
+
+    const commitRename = () => {
+      const newTitle = input.value.trim() || currentTitle;
+      const node = nodes.find(n => n.id === id);
+      if (node) {
+        recordHistory();
+        node.title = newTitle;
+      }
+      renderAll();
+    };
+
+    input.addEventListener('blur', commitRename);
+    input.addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        input.blur();
+      } else if (e.key === 'Escape') {
+        renderAll();
+      }
+    });
+
+    titleSpan.replaceWith(input);
+    input.focus();
+    input.select();
+  }
+
+  function deleteNode(id) {
+    recordHistory();
+    nodes = nodes.filter(n => n.id !== id);
+    connections = connections.filter(c => c.fromNode !== id && c.toNode !== id);
+    renderAll();
+    showToast('Node dihapus');
+  }
+
+  function duplicateNode(id) {
+    const original = nodes.find(n => n.id === id);
+    if (!original) return;
+    recordHistory();
+    const newId = nextId++;
+    const cloned = JSON.parse(JSON.stringify(original));
+    cloned.id = newId;
+    cloned.title = `${original.title} (Copy)`;
+    cloned.x += 35;
+    cloned.y += 35;
+    nodes.push(cloned);
+    renderAll();
+    showToast('Node diduplikasi');
+  }
+
+  function addNode(type, subData = {}) {
+    recordHistory();
+    const id = nextId++;
+    const centerPt = screenToCanvas(window.innerWidth / 2, window.innerHeight / 2);
+
+    const baseNode = {
+      id,
+      title: `${subData.title || type.toUpperCase()} ${id}`,
+      type,
+      x: Math.round(centerPt.x - 110),
+      y: Math.round(centerPt.y - 70),
+      width: 220,
+      bridge: 2,
+      visibility: 'show',
+      ...subData
+    };
+
+    if (type === 'input') {
+      baseNode.inputVal = subData.inputVal || '1000';
+    } else if (type === 'math') {
+      baseNode.expr = subData.expr || '+ 50';
+    } else if (type === 'slider') {
+      baseNode.min = 0;
+      baseNode.max = 100;
+      baseNode.val = 50;
+      baseNode.step = 1;
+    } else if (type === 'graph') {
+      baseNode.width = 240;
+      baseNode.history = [];
+    } else if (type === 'flow') {
+      baseNode.width = 360;
+    }
+
+    nodes.push(baseNode);
+    renderAll();
+    closeAddNodeModal();
+    showToast(`Node ${baseNode.title} ditambahkan`);
+  }
+
+  /* ==========================================================================
+     9. MAGNETIC WIRE SNAPPING & TOUCH INTERACTION (EASY TO CONNECT)
+     ========================================================================== */
+  function bindSocketEvents() {
+    document.querySelectorAll('.socket-anchor').forEach(anchor => {
+      anchor.addEventListener('pointerdown', (e) => {
+        e.stopPropagation();
+        const nodeId = parseInt(anchor.dataset.node);
+        const dir = anchor.dataset.dir;
+        const portIndex = parseInt(anchor.dataset.port || '0');
+
+        // Tap-to-Connect alternative mode
+        if (tapWiringActive && wiringFrom && dir === 'in') {
+          completeWireConnection(wiringFrom.nodeId, wiringFrom.portIndex, nodeId, portIndex);
+          cleanupWiring();
+          return;
+        }
 
         if (dir === 'out') {
-          activePointerId = e.pointerId;
           interactionMode = 'wire';
-          const rect = sock.getBoundingClientRect();
+          const rect = anchor.getBoundingClientRect();
           const pt = screenToCanvas(rect.left + rect.width / 2, rect.top + rect.height / 2);
-          wiringFrom = { nodeId, x: pt.x, y: pt.y };
+          wiringFrom = { nodeId, portIndex, x: pt.x, y: pt.y };
 
           tempWire = document.createElementNS('http://www.w3.org/2000/svg', 'path');
           tempWire.setAttribute('class', 'wire-active');
           wireLayer.appendChild(tempWire);
+
+          anchor.classList.add('wiring-source');
+          tapWiringActive = true;
+          showToast('Tarik atau ketuk soket input tujuan ⚡');
         }
       });
     });
   }
 
+  function completeWireConnection(fromNodeId, fromPort, toNodeId, toPort) {
+    if (fromNodeId === toNodeId) {
+      showToast('Tidak bisa menghubungkan ke node yang sama!');
+      return;
+    }
+    recordHistory();
+    // Remove existing wire to the same target port
+    connections = connections.filter(c => !(c.toNode === toNodeId && c.toPort === toPort));
+    connections.push({ fromNode: fromNodeId, fromPort, toNode: toNodeId, toPort });
+    if (navigator.vibrate) navigator.vibrate(25);
+    renderAll();
+    showToast('Kabel tersambung! ⚡');
+  }
+
   function cleanupWiring() {
     wiringFrom = null;
+    tapWiringActive = false;
+    currentSnapTarget = null;
     if (tempWire) {
       tempWire.remove();
       tempWire = null;
     }
+    document.querySelectorAll('.socket-anchor').forEach(a => {
+      a.classList.remove('wiring-source', 'snap-candidate');
+    });
   }
 
   function drawWires() {
     wireLayer.innerHTML = '';
 
     connections.forEach((conn, idx) => {
-      const fromEl = document.querySelector(`.node[data-id="${conn.fromNode}"] .socket.out`);
-      const toEl = document.querySelector(`.node[data-id="${conn.toNode}"] .socket.in`);
-      const fromNodeObj = nodes.find(n => n.id === conn.fromNode);
+      const fromAnchor = document.querySelector(`.node[data-id="${conn.fromNode}"] .socket-anchor.out[data-port="${conn.fromPort ?? 0}"]`);
+      const toAnchor = document.querySelector(`.node[data-id="${conn.toNode}"] .socket-anchor.in[data-port="${conn.toPort ?? 0}"]`);
 
-      if (!fromEl || !toEl) return;
+      if (!fromAnchor || !toAnchor) return;
 
-      const r1 = fromEl.getBoundingClientRect();
-      const r2 = toEl.getBoundingClientRect();
+      const r1 = fromAnchor.getBoundingClientRect();
+      const r2 = toAnchor.getBoundingClientRect();
 
       const p1 = screenToCanvas(r1.left + r1.width / 2, r1.top + r1.height / 2);
       const p2 = screenToCanvas(r2.left + r2.width / 2, r2.top + r2.height / 2);
 
-      const bridgeOffset = Math.max(30, (fromNodeObj?.bridge ?? 20) * 3);
-      const pathData = `M ${p1.x} ${p1.y} C ${p1.x + bridgeOffset} ${p1.y}, ${p2.x - bridgeOffset} ${p2.y}, ${p2.x} ${p2.y}`;
+      const dx = Math.abs(p2.x - p1.x) * 0.5;
+      const curvature = Math.max(40, dx);
+      const pathData = `M ${p1.x} ${p1.y} C ${p1.x + curvature} ${p1.y}, ${p2.x - curvature} ${p2.y}, ${p2.x} ${p2.y}`;
 
       const visiblePath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       visiblePath.setAttribute('d', pathData);
       visiblePath.setAttribute('class', 'wire');
 
+      // Broad hit-area for easy click/tap disconnect
       const hitPath = document.createElementNS('http://www.w3.org/2000/svg', 'path');
       hitPath.setAttribute('d', pathData);
       hitPath.setAttribute('class', 'wire-hit');
       hitPath.addEventListener('pointerdown', (e) => {
         e.stopPropagation();
+        recordHistory();
         connections.splice(idx, 1);
+        if (navigator.vibrate) navigator.vibrate(20);
         renderAll();
+        showToast('Kabel dilepas');
       });
 
       wireLayer.appendChild(visiblePath);
@@ -743,23 +2434,74 @@
     });
   }
 
-  // Panning Workspace
+  /* ==========================================================================
+     10. GLOBAL POINTER EVENTS (PINCH-ZOOM, DRAG, SNAP)
+     ========================================================================== */
+  let initialPinchDistance = null;
+  let initialPinchScale = 1;
+  let initialPinchCenter = { x: 0, y: 0 };
+  let initialPan = { x: 0, y: 0 };
+
   workspace.addEventListener('pointerdown', (e) => {
-    if (e.target.closest('.node') || e.target.closest('.socket')) return;
-    activePointerId = e.pointerId;
+    activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+
+    // Multi-touch 2-finger pinch gesture start
+    if (activePointers.size === 2) {
+      const [p1, p2] = Array.from(activePointers.values());
+      initialPinchDistance = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      initialPinchScale = scale;
+      initialPinchCenter = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+      initialPan = { x: pan.x, y: pan.y };
+      return;
+    }
+
+    if (e.target.closest('.node') || e.target.closest('.socket-anchor')) return;
+
+    // Workspace Pan start
     interactionMode = 'pan';
     dragStartMouse = { x: e.clientX, y: e.clientY };
     dragStartPos = { x: pan.x, y: pan.y };
+    cleanupWiring();
   });
 
   window.addEventListener('pointermove', (e) => {
-    if (e.pointerId !== activePointerId) return;
+    if (activePointers.has(e.pointerId)) {
+      activePointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
+    }
 
+    // Handle 2-Finger Pinch-to-Zoom & Pan
+    if (activePointers.size === 2 && initialPinchDistance > 0) {
+      const [p1, p2] = Array.from(activePointers.values());
+      const curDist = Math.hypot(p2.x - p1.x, p2.y - p1.y);
+      const curCenter = { x: (p1.x + p2.x) / 2, y: (p1.y + p2.y) / 2 };
+
+      const factor = curDist / initialPinchDistance;
+      const newScale = Math.min(2.5, Math.max(0.2, initialPinchScale * factor));
+
+      const wsRect = workspace.getBoundingClientRect();
+      const centerScreenX = initialPinchCenter.x - wsRect.left;
+      const centerScreenY = initialPinchCenter.y - wsRect.top;
+      const canvasX = (centerScreenX - initialPan.x) / initialPinchScale;
+      const canvasY = (centerScreenY - initialPan.y) / initialPinchScale;
+
+      const curScreenX = curCenter.x - wsRect.left;
+      const curScreenY = curCenter.y - wsRect.top;
+
+      scale = Math.round(newScale * 1000) / 1000;
+      pan.x = curScreenX - canvasX * scale;
+      pan.y = curScreenY - canvasY * scale;
+
+      updateTransform();
+      drawWires();
+      return;
+    }
+
+    // Node Dragging
     if (interactionMode === 'drag-node' && draggingNode) {
       const dx = (e.clientX - dragStartMouse.x) / scale;
       const dy = (e.clientY - dragStartMouse.y) / scale;
-      draggingNode.x = dragStartPos.x + dx;
-      draggingNode.y = dragStartPos.y + dy;
+      draggingNode.x = Math.round(dragStartPos.x + dx);
+      draggingNode.y = Math.round(dragStartPos.y + dy);
 
       const el = document.querySelector(`.node[data-id="${draggingNode.id}"]`);
       if (el) {
@@ -767,44 +2509,343 @@
         el.style.top = `${draggingNode.y}px`;
       }
       drawWires();
-    } else if (interactionMode === 'wire' && wiringFrom && tempWire) {
-      const pt = screenToCanvas(e.clientX, e.clientY);
-      const d = `M ${wiringFrom.x} ${wiringFrom.y} C ${wiringFrom.x + 55} ${wiringFrom.y}, ${pt.x - 55} ${pt.y}, ${pt.x} ${pt.y}`;
-      tempWire.setAttribute('d', d);
-    } else if (interactionMode === 'pan') {
-      pan.x = dragStartPos.x + (e.clientX - dragStartMouse.x);
-      pan.y = dragStartPos.y + (e.clientY - dragStartMouse.y);
+      renderMinimap();
+    }
+    // Node Resizing
+    else if (interactionMode === 'resize' && resizingNode) {
+      const dx = (e.clientX - resizeStartMouse.x) / scale;
+      const dy = (e.clientY - resizeStartMouse.y) / scale;
+      resizingNode.width = Math.max(190, Math.round(resizeStartDim.w + dx));
+      resizingNode.height = Math.max(120, Math.round(resizeStartDim.h + dy));
+
+      const el = document.querySelector(`.node[data-id="${resizingNode.id}"]`);
+      if (el) {
+        el.style.width = `${resizingNode.width}px`;
+        el.style.minHeight = `${resizingNode.height}px`;
+      }
+      drawWires();
+      renderMinimap();
+    }
+    // Workspace Panning
+    else if (interactionMode === 'pan') {
+      pan.x = Math.round(dragStartPos.x + (e.clientX - dragStartMouse.x));
+      pan.y = Math.round(dragStartPos.y + (e.clientY - dragStartMouse.y));
       updateTransform();
+    }
+    // Active Wire Dragging & Magnetic Proximity Snapping
+    else if (interactionMode === 'wire' && wiringFrom && tempWire) {
+      let targetPt = screenToCanvas(e.clientX, e.clientY);
+      currentSnapTarget = null;
+
+      // Find nearest compatible input socket within magnetic snap radius (45px screen distance)
+      const inputAnchors = document.querySelectorAll('.socket-anchor.in');
+      let minDistance = 45;
+
+      inputAnchors.forEach(anchor => {
+        const targetNodeId = parseInt(anchor.dataset.node);
+        if (targetNodeId === wiringFrom.nodeId) return;
+
+        const rect = anchor.getBoundingClientRect();
+        const anchorCenter = { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
+        const dist = Math.hypot(e.clientX - anchorCenter.x, e.clientY - anchorCenter.y);
+
+        if (dist < minDistance) {
+          minDistance = dist;
+          currentSnapTarget = anchor;
+          const canvasCenter = screenToCanvas(anchorCenter.x, anchorCenter.y);
+          targetPt = canvasCenter; // Magnet snap to socket!
+        }
+      });
+
+      // Highlight snap candidate
+      inputAnchors.forEach(a => a.classList.remove('snap-candidate'));
+      if (currentSnapTarget) {
+        currentSnapTarget.classList.add('snap-candidate');
+        if (navigator.vibrate) navigator.vibrate(10);
+      }
+
+      const dx = Math.abs(targetPt.x - wiringFrom.x) * 0.5;
+      const curvature = Math.max(40, dx);
+      const d = `M ${wiringFrom.x} ${wiringFrom.y} C ${wiringFrom.x + curvature} ${wiringFrom.y}, ${targetPt.x - curvature} ${targetPt.y}, ${targetPt.x} ${targetPt.y}`;
+      tempWire.setAttribute('d', d);
     }
   });
 
   window.addEventListener('pointerup', (e) => {
-    if (e.pointerId !== activePointerId) return;
-
-    if (interactionMode === 'wire' && wiringFrom) {
-      // Deteksi elemen di bawah jari saat dilepas (penting untuk touchscreen Android)
-      if (tempWire) tempWire.style.display = 'none';
-      const elUnderFinger = document.elementFromPoint(e.clientX, e.clientY);
-      const targetSocket = elUnderFinger ? elUnderFinger.closest('.socket.in') : null;
-
-      if (targetSocket) {
-        const targetNodeId = parseInt(targetSocket.dataset.node);
-        if (targetNodeId !== wiringFrom.nodeId) {
-          connections = connections.filter(c => c.toNode !== targetNodeId);
-          connections.push({ fromNode: wiringFrom.nodeId, toNode: targetNodeId });
-        }
-      }
-      cleanupWiring();
-      renderAll();
+    activePointers.delete(e.pointerId);
+    if (activePointers.size < 2) {
+      initialPinchDistance = null;
     }
 
-    activePointerId = null;
+    if (interactionMode === 'wire' && wiringFrom) {
+      // Connect if dropped onto a snapped or hovered socket
+      let targetAnchor = currentSnapTarget;
+      if (!targetAnchor) {
+        const elUnderFinger = document.elementFromPoint(e.clientX, e.clientY);
+        targetAnchor = elUnderFinger ? elUnderFinger.closest('.socket-anchor.in') : null;
+      }
+
+      if (targetAnchor) {
+        const targetNodeId = parseInt(targetAnchor.dataset.node);
+        const targetPort = parseInt(targetAnchor.dataset.port || '0');
+        completeWireConnection(wiringFrom.nodeId, wiringFrom.portIndex, targetNodeId, targetPort);
+      }
+      cleanupWiring();
+    }
+
     interactionMode = null;
     draggingNode = null;
+    resizingNode = null;
   });
 
-  // Start
+  // Desktop Mouse Wheel Zoom (Centered at Cursor)
+  workspace.addEventListener('wheel', (e) => {
+    e.preventDefault();
+    const zoomFactor = e.deltaY < 0 ? 0.12 : -0.12;
+    changeZoom(zoomFactor, e.clientX, e.clientY);
+  }, { passive: false });
+
+  // Keyboard Shortcuts (Delete, Undo, Redo, Add Node)
+  window.addEventListener('keydown', (e) => {
+    if (e.target.tagName === 'INPUT' || e.target.tagName === 'SELECT') return;
+
+    if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'z') {
+      e.preventDefault();
+      if (e.shiftKey) redo();
+      else undo();
+    } else if ((e.ctrlKey || e.metaKey) && e.key.toLowerCase() === 'y') {
+      e.preventDefault();
+      redo();
+    } else if (e.key === 'Delete' || e.key === 'Backspace') {
+      const selected = document.querySelector('.node.selected');
+      if (selected) {
+        const id = parseInt(selected.dataset.id);
+        deleteNode(id);
+      }
+    } else if ((e.shiftKey && e.key.toLowerCase() === 'a') || e.code === 'Space') {
+      e.preventDefault();
+      openAddNodeModal();
+    }
+  });
+
+  /* ==========================================================================
+     11. MINIMAP RENDERING & INTERACTION
+     ========================================================================== */
+  function renderMinimap() {
+    const w = minimapCanvas.width = minimapCanvas.clientWidth;
+    const h = minimapCanvas.height = minimapCanvas.clientHeight;
+    minimapCtx.clearRect(0, 0, w, h);
+    minimapCount.textContent = `${nodes.length} nodes`;
+
+    if (nodes.length === 0) return;
+
+    // Bounding box of all nodes
+    let minX = -200, minY = -200, maxX = 2000, maxY = 1500;
+    nodes.forEach(n => {
+      minX = Math.min(minX, n.x - 100);
+      minY = Math.min(minY, n.y - 100);
+      maxX = Math.max(maxX, n.x + 400);
+      maxY = Math.max(maxY, n.y + 400);
+    });
+
+    const mapScaleX = w / (maxX - minX);
+    const mapScaleY = h / (maxY - minY);
+    const mapScale = Math.min(mapScaleX, mapScaleY);
+
+    // Draw Nodes on Minimap
+    minimapCtx.fillStyle = 'rgba(237, 158, 54, 0.7)';
+    nodes.forEach(n => {
+      const mx = (n.x - minX) * mapScale;
+      const my = (n.y - minY) * mapScale;
+      const mw = (n.width || 220) * mapScale;
+      const mh = (n.height || 140) * mapScale;
+      minimapCtx.fillRect(mx, my, Math.max(4, mw), Math.max(3, mh));
+    });
+
+    // Draw Viewport Box
+    const wsW = workspace.clientWidth;
+    const wsH = workspace.clientHeight;
+    const viewLeft = (-pan.x / scale - minX) * mapScale;
+    const viewTop = (-pan.y / scale - minY) * mapScale;
+    const viewW = (wsW / scale) * mapScale;
+    const viewH = (wsH / scale) * mapScale;
+
+    minimapCtx.strokeStyle = '#ffffff';
+    minimapCtx.lineWidth = 1.5;
+    minimapCtx.strokeRect(viewLeft, viewTop, viewW, viewH);
+  }
+
+  minimapCanvas.addEventListener('click', (e) => {
+    const rect = minimapCanvas.getBoundingClientRect();
+    const clickX = e.clientX - rect.left;
+    const clickY = e.clientY - rect.top;
+
+    let minX = -200, minY = -200, maxX = 2000, maxY = 1500;
+    nodes.forEach(n => {
+      minX = Math.min(minX, n.x - 100);
+      minY = Math.min(minY, n.y - 100);
+      maxX = Math.max(maxX, n.x + 400);
+      maxY = Math.max(maxY, n.y + 400);
+    });
+
+    const mapScale = Math.min(minimapCanvas.width / (maxX - minX), minimapCanvas.height / (maxY - minY));
+    const targetCanvasX = minX + clickX / mapScale;
+    const targetCanvasY = minY + clickY / mapScale;
+
+    pan.x = workspace.clientWidth / 2 - targetCanvasX * scale;
+    pan.y = workspace.clientHeight / 2 - targetCanvasY * scale;
+
+    updateTransform();
+    drawWires();
+  });
+
+  /* ==========================================================================
+     12. NODE PALETTE (BLENDER-STYLE ADD NODE MODAL)
+     ========================================================================== */
+  const nodeTypeDefinitions = [
+    {
+      category: '📥 Input / Source',
+      types: [
+        { type: 'input', title: 'Number Input', desc: 'Direct value (supports K, M, B, T, aa..zz, ^1000)', data: { inputVal: '1000' } },
+        { type: 'slider', title: 'Live Slider', desc: 'Interactive slider control for real-time adjustments', data: { min: 0, max: 100, val: 50 } },
+        { type: 'input', title: 'Idle Suffix Preset', desc: 'Pre-filled with 1aa exponential scale', data: { title: 'Idle Source', inputVal: '1aa' } },
+        { type: 'input', title: 'Amba Murni 1000', desc: 'Kalkulator preset Damage Amba (1000)', data: { title: 'Amba Murni', inputVal: '1000' } },
+        { type: 'input', title: 'Mas Roni 69', desc: 'Preset Mas Roni 69 (69)', data: { title: 'Mas Roni', inputVal: '69' } }
+      ]
+    },
+    {
+      category: '➗ Math & Operations',
+      types: [
+        { type: 'math', title: 'Expression Node', desc: 'Type formula directly: ^1000, *66%, +50, /2, %10', data: { expr: '* 66%' } },
+        { type: 'math', title: 'Power / Exponent (^)', desc: 'Raise input to power: ^2, ^10, ^1000', data: { title: 'Power Node', expr: '^ 2' } },
+        { type: 'math', title: 'Percentage Multiplier', desc: 'Multiply by percentage e.g. * 66%, * 50%', data: { title: 'Percent Node', expr: '* 50%' } },
+        { type: 'math', title: 'Residue / Modulo (%)', desc: 'Residue modulo operation e.g. % 1120', data: { title: 'Residue', expr: '% 1120' } },
+        { type: 'math', title: 'Trig Wave (sin)', desc: 'Sine wave function generator: sin(x)', data: { title: 'Sin Wave', expr: 'sin(x / 10) * 100' } }
+      ]
+    },
+    {
+      category: '📊 Visualizers & Charts',
+      types: [
+        { type: 'graph', title: '📈 Real-time Graph', desc: 'Live waveform and line chart plotting signal history', data: { title: 'Live Graph' } },
+        { type: 'display', title: 'Value Displayer', desc: 'Large result with notation mode switcher', data: { title: 'Display Out' } },
+        { type: 'flow', title: 'Pipeline Flow Tree', desc: 'Visual tree of calculation nodes and ancestors', data: { title: 'Flow Displayer' } }
+      ]
+    },
+    {
+      category: '🔀 Bridge & Utilities',
+      types: [
+        { type: 'math', title: 'Multi-Bridge Node', desc: 'Node with 3 output sockets for wire branching', data: { title: 'Bridge x3', expr: '+ 0', bridge: 3 } }
+      ]
+    }
+  ];
+
+  function openAddNodeModal() {
+    document.getElementById('add-node-modal').classList.add('open');
+    renderNodeTypesList();
+    setTimeout(() => document.getElementById('node-search-input').focus(), 50);
+  }
+
+  function closeAddNodeModal(e) {
+    if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('modal-close')) return;
+    document.getElementById('add-node-modal').classList.remove('open');
+  }
+
+  function renderNodeTypesList(filterText = '') {
+    const container = document.getElementById('node-type-list');
+    container.innerHTML = '';
+    const q = filterText.toLowerCase();
+
+    nodeTypeDefinitions.forEach(cat => {
+      const filteredTypes = cat.types.filter(t => 
+        t.title.toLowerCase().includes(q) || t.desc.toLowerCase().includes(q)
+      );
+
+      if (filteredTypes.length === 0) return;
+
+      const catTitle = document.createElement('div');
+      catTitle.className = 'node-type-category';
+      catTitle.textContent = cat.category;
+      container.appendChild(catTitle);
+
+      const grid = document.createElement('div');
+      grid.className = 'node-type-grid';
+
+      filteredTypes.forEach(item => {
+        const card = document.createElement('div');
+        card.className = 'node-type-card';
+        card.innerHTML = `
+          <div class="node-type-card-title">
+            <span>◈</span> ${escapeHTML(item.title)}
+          </div>
+          <div class="node-type-card-desc">${escapeHTML(item.desc)}</div>
+        `;
+        card.onclick = () => addNode(item.type, item.data);
+        grid.appendChild(card);
+      });
+
+      container.appendChild(grid);
+    });
+  }
+
+  function filterNodeTypes(val) {
+    renderNodeTypesList(val);
+  }
+
+  function openPresetsModal() {
+    document.getElementById('presets-modal').classList.add('open');
+  }
+
+  function closePresetsModal(e) {
+    if (e && e.target && e.target !== e.currentTarget && !e.target.classList.contains('modal-close')) return;
+    document.getElementById('presets-modal').classList.remove('open');
+  }
+
+  /* ==========================================================================
+     13. THEMES, TOASTS & PERSISTENCE
+     ========================================================================== */
+  function changeTheme(themeName) {
+    document.documentElement.setAttribute('data-theme', themeName);
+    localStorage.setItem('dbgnode_theme', themeName);
+    document.getElementById('theme-selector').value = themeName;
+    drawWires();
+    renderMinimap();
+    showToast(`Tema diganti: ${themeName}`);
+  }
+
+  function loadSavedTheme() {
+    const saved = localStorage.getItem('dbgnode_theme') || 'blender';
+    changeTheme(saved);
+  }
+
+  function showToast(msg) {
+    const toast = document.getElementById('toast');
+    toast.textContent = msg;
+    toast.classList.add('show');
+    clearTimeout(toast._timeout);
+    toast._timeout = setTimeout(() => toast.classList.remove('show'), 2200);
+  }
+
+  // Animation Loop for live chart updates
+  function startAnimationLoop() {
+    setInterval(() => {
+      graphAnimationTick++;
+      let hasGraphNodes = nodes.some(n => n.type === 'graph');
+      if (hasGraphNodes) {
+        // Re-evaluate to feed graph history
+        evaluateGraph();
+        nodes.forEach(n => {
+          if (n.type === 'graph') drawGraphNodeCanvas(n);
+        });
+      }
+    }, 1000);
+  }
+
+  /* ==========================================================================
+     14. INITIALIZATION
+     ========================================================================== */
+  loadSavedTheme();
   resetSchema();
+  startAnimationLoop();
 </script>
 </body>
 </html>

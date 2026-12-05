@@ -1,0 +1,47 @@
+<div id="box-komen">
+  <h4>Komentar</h4>
+  <input id="user" placeholder="Username">
+  <input id="pesan" placeholder="Tulis komentar...">
+  <button onclick="kirim()">Kirim</button>
+  <div id="list-komen"></div>
+</div>
+
+<script type="module">
+  import { initializeApp } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-app.js";
+  import { getDatabase, ref, push, onValue } from "https://www.gstatic.com/firebasejs/10.8.0/firebase-database.js";
+
+  const firebaseConfig = {
+    apiKey: "AIzaSyDVirq50N-GO6PQYvec9kY_lJ0deqYTqHg",
+    authDomain: "kuntuludun67-8de46.firebaseapp.com",
+    databaseURL: "https://kuntuludun67-8de46-default-rtdb.asia-southeast1.firebasedatabase.app",
+    projectId: "kuntuludun67-8de46",
+    storageBucket: "kuntuludun67-8de46.firebasestorage.app",
+    messagingSenderId: "1:342241787035:web:566a4338a490d39a47da3e",
+    appId: "G-CDYNDLX432"
+  };
+
+  const db = getDatabase(initializeApp(firebaseConfig));
+  const komenRef = ref(db, "komen");
+
+  window.kirim = () => {
+    const user = document.getElementById("user").value.trim();
+    const pesan = document.getElementById("pesan").value.trim();
+    if (!user || !pesan) return;
+
+    push(komenRef, { user, pesan });
+    document.getElementById("pesan").value = "";
+  };
+
+  const wadah = document.getElementById("list-komen");
+  onValue(komenRef, (snap) => {
+    wadah.innerHTML = "";
+    snap.forEach((item) => {
+      const { user, pesan } = item.val();
+      const row = document.createElement("p");
+      const bold = document.createElement("b");
+      bold.textContent = user + ": ";
+      row.append(bold, pesan);
+      wadah.prepend(row);
+    });
+  });
+</script>

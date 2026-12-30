@@ -1,0 +1,370 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ZIP Gallery (Android Friendly)</title>
+  <style>
+    :root {
+      --bg: #0f1115;
+      --panel: #181b22;
+      --panel-2: #222630;
+      --text: #eef1f6;
+      --muted: #9aa3b2;
+      --accent: #4f9cf9;
+      --border: #2e3442;
+      --danger: #ff6b6b;
+    }
+    * { box-sizing: border-box; margin: 0; padding: 0; font-family: system-ui, -apple-system, sans-serif; }
+    body { background: var(--bg); color: var(--text); padding: 14px; }
+
+    .wrap { max-width: 1100px; margin: 0 auto; display: flex; flex-direction: column; gap: 14px; }
+    .panel {
+      background: var(--panel); border: 1px solid var(--border);
+      border-radius: 12px; padding: 14px; display: flex; flex-direction: column; gap: 12px;
+    }
+    h1 { font-size: 1.15rem; font-weight: 700; }
+    .sub { font-size: 0.85rem; color: var(--muted); line-height: 1.4; }
+
+    .dropzone {
+      border: 1.5px dashed var(--border); border-radius: 10px;
+      padding: 16px; text-align: center; background: var(--panel-2);
+      display: flex; flex-direction: column; gap: 10px; align-items: center;
+    }
+    .dropzone.drag { border-color: var(--accent); background: rgba(79,156,249,0.08); }
+
+    .row { display: flex; flex-wrap: wrap; gap: 8px; width: 100%; }
+    button, .btn {
+      appearance: none; border: 1px solid var(--border); background: var(--panel);
+      color: var(--text); padding: 10px 14px; border-radius: 8px;
+      font-size: 0.9rem; font-weight: 600; cursor: pointer; text-decoration: none;
+      display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    }
+    button.primary { background: var(--accent); border-color: var(--accent); color: #09111d; }
+    button:disabled { opacity: 0.45; cursor: not-allowed; }
+
+    input[type="text"], select {
+      flex: 1; min-width: 170px; padding: 10px 12px; border-radius: 8px;
+      border: 1px solid var(--border); background: var(--panel-2); color: var(--text);
+      outline: none; font-size: 0.92rem;
+    }
+    input[type="text"]:focus, select:focus { border-color: var(--accent); }
+
+    /* Sembunyikan input file dengan cara aman untuk WebView */
+    #zipInput {
+      position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0;
+    }
+
+    #status { font-size: 0.85rem; color: var(--muted); }
+    #status.err { color: var(--danger); }
+
+    /* Progress bar */
+    .progress { width: 100%; height: 6px; background: var(--panel-2); border-radius: 999px; overflow: hidden; display: none; }
+    .progress.active { display: block; }
+    .progress > div { height: 100%; width: 0%; background: var(--accent); transition: width 0.15s ease; }
+
+    /* Grid */
+    #gallery {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(140px, 1fr));
+      gap: 10px;
+    }
+    .card {
+      background: var(--panel); border: 1px solid var(--border); border-radius: 10px;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+    }
+    .card:active { transform: scale(0.98); }
+    .thumb { width: 100%; aspect-ratio: 1 / 1; object-fit: cover; background: #090a0d; display: block; }
+    .meta { padding: 8px; display: flex; flex-direction: column; gap: 2px; }
+    .name { font-size: 0.78rem; font-weight: 600; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .path { font-size: 0.68rem; color: var(--muted); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+    /* Modal */
+    #modal {
+      display: none; position: fixed; inset: 0; z-index: 999;
+      background: rgba(0,0,0,0.92); padding: 14px;
+      flex-direction: column; gap: 12px; justify-content: space-between;
+    }
+    #modal.active { display: flex; }
+    .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+    .modal-title { font-size: 0.85rem; color: var(--text); word-break: break-all; }
+    .modal-body { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+    .modal-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+    .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <section class="panel">
+      <div>
+        <h1>ZIP Photo Gallery</h1>
+        <p class="sub">Ekstrak file .zip langsung di browser, lalu cari berdasarkan nama file atau folder.</p>
+      </div>
+
+      <div id="dropzone" class="dropzone">
+        <div class="sub" id="fileLabel">Belum ada file ZIP dipilih</div>
+        <div class="row" style="justify-content:center;">
+          <button type="button" class="primary" id="pickBtn">Pilih File ZIP</button>
+          <button type="button" id="clearBtn" disabled>Bersihkan</button>
+        </div>
+        <!-- Sengaja tanpa accept="..." agar picker Android WebView tidak nyangkut -->
+        <input type="file" id="zipInput">
+      </div>
+
+      <div class="row">
+        <input type="text" id="searchInput" placeholder="Cari nama file / folder..." disabled>
+        <select id="sortSelect" disabled>
+          <option value="name-asc">Nama (A → Z)</option>
+          <option value="name-desc">Nama (Z → A)</option>
+          <option value="path-asc">Path / Folder</option>
+        </select>
+      </div>
+
+      <div class="progress" id="progressBar"><div id="progressFill"></div></div>
+      <div id="status">Memuat JSZip...</div>
+    </section>
+
+    <section id="gallery"></section>
+  </div>
+
+  <div id="modal" role="dialog" aria-modal="true">
+    <div class="modal-top">
+      <div class="modal-title" id="modalTitle"></div>
+      <button type="button" id="closeBtn">Tutup</button>
+    </div>
+    <div class="modal-body">
+      <img id="modalImg" src="" alt="">
+    </div>
+    <div class="modal-actions">
+      <button type="button" id="prevBtn">Prev</button>
+      <a class="btn primary" id="downloadLink" download>Download Foto</a>
+      <button type="button" id="nextBtn">Next</button>
+    </div>
+  </div>
+
+  <script>
+    const CDN_URLS = [
+      'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+      'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js'
+    ];
+
+    const zipInput = document.getElementById('zipInput');
+    const pickBtn = document.getElementById('pickBtn');
+    const clearBtn = document.getElementById('clearBtn');
+    const dropzone = document.getElementById('dropzone');
+    const fileLabel = document.getElementById('fileLabel');
+    const searchInput = document.getElementById('searchInput');
+    const sortSelect = document.getElementById('sortSelect');
+    const progressBar = document.getElementById('progressBar');
+    const progressFill = document.getElementById('progressFill');
+    const statusEl = document.getElementById('status');
+    const gallery = document.getElementById('gallery');
+
+    const modal = document.getElementById('modal');
+    const modalTitle = document.getElementById('modalTitle');
+    const modalImg = document.getElementById('modalImg');
+    const downloadLink = document.getElementById('downloadLink');
+    const closeBtn = document.getElementById('closeBtn');
+    const prevBtn = document.getElementById('prevBtn');
+    const nextBtn = document.getElementById('nextBtn');
+
+    const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i;
+    let items = [];
+    let filtered = [];
+    let currentIndex = -1;
+    let jszipReady = false;
+
+    function setStatus(msg, isErr = false) {
+      statusEl.textContent = msg;
+      statusEl.classList.toggle('err', isErr);
+    }
+
+    function loadScript(src) {
+      return new Promise((resolve, reject) => {
+        const s = document.createElement('script');
+        s.src = src;
+        s.onload = () => resolve(true);
+        s.onerror = () => reject(new Error('Gagal load ' + src));
+        document.head.appendChild(s);
+      });
+    }
+
+    async function initJSZip() {
+      for (const url of CDN_URLS) {
+        try {
+          await loadScript(url);
+          if (window.JSZip) {
+            jszipReady = true;
+            setStatus('Siap. Tap "Pilih File ZIP" untuk memuat galeri.');
+            return;
+          }
+        } catch (_) {}
+      }
+      setStatus('Gagal memuat JSZip (cek koneksi internet atau blokir CDN).', true);
+    }
+
+    function cleanup() {
+      items.forEach(it => URL.revokeObjectURL(it.url));
+      items = [];
+      filtered = [];
+      currentIndex = -1;
+      gallery.innerHTML = '';
+      searchInput.value = '';
+      searchInput.disabled = true;
+      sortSelect.disabled = true;
+      clearBtn.disabled = true;
+      fileLabel.textContent = 'Belum ada file ZIP dipilih';
+      progressBar.classList.remove('active');
+      progressFill.style.width = '0%';
+    }
+
+    function getMime(filename) {
+      const ext = filename.split('.').pop().toLowerCase();
+      const map = {
+        jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+        gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
+        svg: 'image/svg+xml', avif: 'image/avif'
+      };
+      return map[ext] || 'application/octet-stream';
+    }
+
+    async function handleZipFile(file) {
+      if (!file) return;
+      if (!jszipReady) {
+        setStatus('JSZip belum siap. Tunggu atau refresh halaman.', true);
+        return;
+      }
+
+      cleanup();
+      fileLabel.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+      setStatus('Membaca struktur ZIP...');
+      progressBar.classList.add('active');
+
+      try {
+        const buf = await file.arrayBuffer();
+        const zip = await window.JSZip.loadAsync(buf);
+
+        const names = Object.keys(zip.files).filter(name => {
+          const entry = zip.files[name];
+          return !entry.dir && !name.startsWith('__MACOSX/') && IMG_EXT.test(name);
+        });
+
+        if (!names.length) {
+          setStatus('Tidak ada gambar di dalam ZIP ini.', true);
+          progressBar.classList.remove('active');
+          return;
+        }
+
+        for (let i = 0; i < names.length; i++) {
+          const fullPath = names[i];
+          const rawBlob = await zip.files[fullPath].async('blob');
+          const typedBlob = rawBlob.type ? rawBlob : new Blob([rawBlob], { type: getMime(fullPath) });
+          const url = URL.createObjectURL(typedBlob);
+          const shortName = fullPath.split('/').pop();
+          items.push({ fullPath, shortName, url });
+
+          const pct = Math.round(((i + 1) / names.length) * 100);
+          progressFill.style.width = pct + '%';
+          setStatus(`Mengekstrak ${i + 1} / ${names.length} gambar...`);
+        }
+
+        searchInput.disabled = false;
+        sortSelect.disabled = false;
+        clearBtn.disabled = false;
+        applyFilterAndSort();
+      } catch (err) {
+        console.error(err);
+        setStatus('Gagal membaca ZIP (mungkin rusak, terpassword, atau format tidak didukung).', true);
+      } finally {
+        progressBar.classList.remove('active');
+      }
+    }
+
+    function applyFilterAndSort() {
+      const q = searchInput.value.trim().toLowerCase();
+      const mode = sortSelect.value;
+
+      filtered = items.filter(it =>
+        !q || it.fullPath.toLowerCase().includes(q)
+      );
+
+      filtered.sort((a, b) => {
+        if (mode === 'name-asc') return a.shortName.localeCompare(b.shortName, undefined, { numeric: true });
+        if (mode === 'name-desc') return b.shortName.localeCompare(a.shortName, undefined, { numeric: true });
+        return a.fullPath.localeCompare(b.fullPath, undefined, { numeric: true });
+      });
+
+      render();
+    }
+
+    function render() {
+      gallery.innerHTML = '';
+      setStatus(`Menampilkan ${filtered.length} dari ${items.length} gambar.`);
+
+      filtered.forEach((it, idx) => {
+        const card = document.createElement('div');
+        card.className = 'card';
+        card.innerHTML = `
+          <img class="thumb" src="${it.url}" alt="${it.shortName}" loading="lazy">
+          <div class="meta">
+            <div class="name" title="${it.shortName}">${it.shortName}</div>
+            <div class="path" title="${it.fullPath}">${it.fullPath}</div>
+          </div>
+        `;
+        card.addEventListener('click', () => openModal(idx));
+        gallery.appendChild(card);
+      });
+    }
+
+    function openModal(idx) {
+      if (idx < 0 || idx >= filtered.length) return;
+      currentIndex = idx;
+      const it = filtered[idx];
+      modalTitle.textContent = `${idx + 1}/${filtered.length} — ${it.fullPath}`;
+      modalImg.src = it.url;
+      downloadLink.href = it.url;
+      downloadLink.download = it.shortName;
+      prevBtn.disabled = idx === 0;
+      nextBtn.disabled = idx === filtered.length - 1;
+      modal.classList.add('active');
+    }
+
+    function closeModal() {
+      modal.classList.remove('active');
+      modalImg.src = '';
+    }
+
+    pickBtn.addEventListener('click', () => {
+      zipInput.value = '';
+      zipInput.click();
+    });
+    clearBtn.addEventListener('click', () => {
+      cleanup();
+      setStatus('Galeri dibersihkan.');
+    });
+    zipInput.addEventListener('change', e => handleZipFile(e.target.files?.[0]));
+    searchInput.addEventListener('input', applyFilterAndSort);
+    sortSelect.addEventListener('change', applyFilterAndSort);
+
+    dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+    dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+    dropzone.addEventListener('drop', e => {
+      e.preventDefault();
+      dropzone.classList.remove('drag');
+      handleZipFile(e.dataTransfer?.files?.[0]);
+    });
+
+    closeBtn.addEventListener('click', closeModal);
+    prevBtn.addEventListener('click', () => openModal(currentIndex - 1));
+    nextBtn.addEventListener('click', () => openModal(currentIndex + 1));
+    window.addEventListener('keydown', e => {
+      if (!modal.classList.contains('active')) return;
+      if (e.key === 'Escape') closeModal();
+      if (e.key === 'ArrowLeft') openModal(currentIndex - 1);
+      if (e.key === 'ArrowRight') openModal(currentIndex + 1);
+    });
+
+    initJSZip();
+  </script>
+</body>
+</html>

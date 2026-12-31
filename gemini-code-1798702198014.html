@@ -1,0 +1,422 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1">
+<title>ZIP Gallery — Instant</title>
+<style>
+:root{--paper:#f5f3ee;--ink:#2a2927;--mute:#8e8a83;--line:#e3dfd6;--red:#bc4b3a}
+*{box-sizing:border-box;margin:0;padding:0;font-family:system-ui,-apple-system,sans-serif;-webkit-tap-highlight-color:transparent}
+body{background:var(--paper);color:var(--ink);display:flex;flex-direction:column;gap:10px;padding:12px;font-size:13px}
+header,.row{display:flex;flex-wrap:wrap;align-items:center;gap:8px}
+header{justify-content:space-between}
+h1{font-size:14px;font-weight:600;letter-spacing:.14em}
+h1::before{content:"";display:inline-block;width:8px;height:8px;border-radius:50%;background:var(--red);margin-right:8px}
+.mute{color:var(--mute);font-size:11px;letter-spacing:.03em}
+button,a.btn{background:none;border:1px solid var(--line);color:var(--ink);padding:7px 12px;font-size:12px;border-radius:2px;cursor:pointer;text-decoration:none;display:inline-flex;align-items:center;justify-content:center}
+button.on,a.btn.on{background:var(--ink);color:var(--paper);border-color:var(--ink)}
+button:disabled{opacity:.35;cursor:not-allowed}
+input[type=search],select{flex:1;min-width:100px;background:transparent;border:0;border-bottom:1px solid var(--line);border-radius:0;padding:7px 2px;font-size:13px;color:var(--ink);outline:0}
+input:focus,select:focus{border-bottom-color:var(--ink)}
+#zipIn,#refIn{display:none}
+.prog{height:2px;background:var(--line);display:none}
+.prog.on{display:block}
+.prog i{display:block;height:100%;width:0;background:var(--red)}
+#gallery{display:grid;grid-template-columns:repeat(var(--cols,4),minmax(0,1fr));gap:6px;background:#fbfaf7;border:1px solid var(--line);padding:8px;min-height:60vh}
+.cell{display:flex;flex-direction:column;background:#fff;border:1px solid var(--line);overflow:hidden;cursor:pointer;aspect-ratio:1/1.15}
+.cell.hide{display:none}
+.cell img{flex:1;min-height:0;width:100%;object-fit:cover;background:#ece9e2}
+.cell .aud{flex:1;min-height:0;width:100%;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px;background:#ece9e2;color:var(--ink);font-size:22px}
+.cell .aud small{font-size:10px;color:var(--mute);text-transform:uppercase;letter-spacing:.08em}
+.cell span{font-size:10px;color:var(--mute);padding:4px 6px;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+
+#modal{position:fixed;inset:0;z-index:9;background:rgba(24,23,21,.62);backdrop-filter:blur(6px);-webkit-backdrop-filter:blur(6px);display:none;flex-direction:column;gap:10px;padding:12px;color:#f5f3ee}
+#modal.on{display:flex}
+#modal .mute{color:rgba(245,243,238,.82)}
+#modal button{border-color:rgba(245,243,238,.35);color:#f5f3ee;background:rgba(24,23,21,.45)}
+#modal a.btn.on{background:#f5f3ee;color:#2a2927;border-color:#f5f3ee}
+#mBody{flex:1;min-height:0;display:flex;align-items:center;justify-content:center;overflow:hidden}
+#mImg{max-width:100%;max-height:100%;object-fit:contain}
+#mAud{width:min(520px,100%);display:none}
+.nav{display:flex;justify-content:space-between;align-items:center;gap:8px;flex-wrap:wrap}
+.nav-mid{display:flex;gap:8px;align-items:center}
+</style>
+</head>
+<body>
+<header>
+  <h1>ZIP GALLERY <span class="mute">画廊</span></h1>
+  <span class="mute" id="mem">—</span>
+</header>
+<div class="row">
+  <button class="on" id="pickZip">Pilih ZIP</button>
+  <button id="toggleAudio" disabled>Show Audio</button>
+  <button id="pickRef" disabled>Cari mirip</button>
+  <button id="hashAll" disabled>Hitung mirip</button>
+  <button id="resetSim" disabled>Reset</button>
+  <button id="clear" disabled>Bersihkan</button>
+  <input type="file" id="zipIn">
+  <input type="file" id="refIn" accept="image/*">
+</div>
+<div class="row">
+  <input type="search" id="q" placeholder="Cari nama / folder" disabled>
+  <select id="sort" disabled>
+    <option value="idx">Urutan ZIP</option>
+    <option value="name">Nama A–Z</option>
+    <option value="sim">Kemiripan</option>
+  </select>
+  <select id="cols" title="Jumlah kolom">
+    <option value="auto">Kolom: Auto</option>
+    <option value="2">2 Kolom</option>
+    <option value="3">3 Kolom</option>
+    <option value="4" selected>4 Kolom</option>
+    <option value="6">6 Kolom</option>
+  </select>
+</div>
+<div class="prog" id="prog"><i></i></div>
+<div class="mute" id="status">Pilih file ZIP untuk mulai.</div>
+<div id="gallery"></div>
+
+<div id="modal">
+  <div class="nav"><span class="mute" id="mT" style="word-break:break-all"></span><button id="mClose">Tutup</button></div>
+  <div id="mBody">
+    <img id="mImg" alt="">
+    <audio id="mAud" controls autoplay></audio>
+  </div>
+  <div class="nav">
+    <button id="mPrev">←</button>
+    <div class="nav-mid">
+      <button id="mSim">Cari mirip</button>
+      <a class="btn on" id="mDl" download>Download</a>
+    </div>
+    <button id="mNext">→</button>
+  </div>
+</div>
+
+<script>
+const $ = i => document.getElementById(i);
+const IMG = /\.(jpe?g|png|gif|webp|bmp|avif)$/i;
+const AUD = /\.(mp3|wav|ogg|m4a|aac|flac|opus|weba|webm)$/i;
+const MIME = {
+  jpg:'image/jpeg',jpeg:'image/jpeg',png:'image/png',gif:'image/gif',webp:'image/webp',bmp:'image/bmp',avif:'image/avif',
+  mp3:'audio/mpeg',wav:'audio/wav',ogg:'audio/ogg',m4a:'audio/mp4',aac:'audio/aac',flac:'audio/flac',opus:'audio/opus',weba:'audio/webm',webm:'audio/webm'
+};
+
+const WORKER_COUNT = Math.min(12, Math.max(4, navigator.hardwareConcurrency || 8));
+
+function workerMain() {
+  const unz = async u => {
+    if (!self.DecompressionStream) return u;
+    const buf = await new Response(new Blob([u]).stream().pipeThrough(new DecompressionStream('deflate-raw'))).arrayBuffer();
+    return new Uint8Array(buf);
+  };
+  async function entry(m) {
+    const h = new DataView(await m.f.slice(m.off, m.off + 30).arrayBuffer());
+    const st = m.off + 30 + h.getUint16(26, true) + h.getUint16(28, true);
+    const u = new Uint8Array(await m.f.slice(st, st + m.csz).arrayBuffer());
+    return m.m === 8 ? unz(u) : u;
+  }
+  const sg = new OffscreenCanvas(9, 8).getContext('2d', { willReadFrequently: true });
+  function hash(b) {
+    sg.drawImage(b, 0, 0, 9, 8);
+    const d = sg.getImageData(0, 0, 9, 8).data;
+    let hi = 0, lo = 0, k = 0;
+    for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) {
+      const a = (y * 9 + x) * 4, c = a + 4;
+      const v = (d[a] * .3 + d[a + 1] * .59 + d[a + 2] * .11) > (d[c] * .3 + d[c + 1] * .59 + d[c + 2] * .11) ? 1 : 0;
+      if (k < 32) hi |= v << k; else lo |= v << (k - 32);
+      k++;
+    }
+    return { hi: hi >>> 0, lo: lo >>> 0 };
+  }
+  self.onmessage = async e => {
+    const m = e.data;
+    try {
+      if (m.ref) { const b = await createImageBitmap(m.ref); postMessage(hash(b)); b.close(); return; }
+      const raw = await entry(m);
+      const blob = new Blob([raw], { type: m.mime });
+      let r = {};
+      if (m.wantHash) {
+        const b = await createImageBitmap(blob);
+        r = hash(b);
+        b.close();
+      }
+      postMessage({ ...r, blob });
+    } catch (x) { postMessage({ err: String(x) }); }
+  };
+}
+
+const WURL = URL.createObjectURL(new Blob([`(${workerMain})()`], { type: 'text/javascript' }));
+const W = Array.from({ length: WORKER_COUNT }, () => {
+  const o = { job: null, w: new Worker(WURL) };
+  o.w.onmessage = e => done(o, e.data);
+  return o;
+});
+
+let zip = null, E = [], hi, lo, known, bad, D, gen = 0, hashed = 0, loaded = 0, failed = 0, imgTotal = 0, audTotal = 0;
+let th = null, tl = null, showAudio = false, mUrl = null, mi = -1, progTimer = 0;
+const qImg = [], qHash = [], qFull = [], inflight = new Set(), urls = new Map(), els = [];
+const gal = $('gallery');
+
+const pc = x => { x = x >>> 0; x = x - ((x >>> 1) & 0x55555555); x = (x & 0x33333333) + ((x >>> 2) & 0x33333333); return Math.imul((x + (x >>> 4)) & 0x0f0f0f0f, 0x01010101) >>> 24; };
+const setS = (msg, err) => { const s = $('status'); s.textContent = msg; s.style.color = err ? 'var(--red)' : ''; };
+
+async function index(f) {
+  const sz = f.size, tl = Math.min(sz, 65557), tv = new DataView(await f.slice(sz - tl).arrayBuffer());
+  let e = -1;
+  for (let i = tl - 22; i >= 0; i--) if (tv.getUint32(i, true) === 0x06054b50) { e = i; break; }
+  if (e < 0) throw 'EOCD tidak ditemukan (bukan ZIP standar)';
+  const cnt = tv.getUint16(e + 10, true), cdz = tv.getUint32(e + 12, true), cdo = tv.getUint32(e + 16, true);
+  if (cdo === 0xffffffff || cnt === 0xffff) throw 'ZIP64 belum didukung';
+  const cv = new DataView(await f.slice(cdo, cdo + cdz).arrayBuffer()), dec = new TextDecoder(), out = [];
+  let p = 0, ni = 0, na = 0;
+  for (let i = 0; i < cnt && p + 46 <= cv.byteLength && cv.getUint32(p, true) === 0x02014b50; i++) {
+    const nl = cv.getUint16(p + 28, true), xl = cv.getUint16(p + 30, true), cl = cv.getUint16(p + 32, true);
+    const path = dec.decode(new Uint8Array(cv.buffer, p + 46, nl));
+    const ent = { m: cv.getUint16(p + 10, true), csz: cv.getUint32(p + 20, true), off: cv.getUint32(p + 42, true) };
+    p += 46 + nl + xl + cl;
+    if (path.endsWith('/') || path.startsWith('__MACOSX/')) continue;
+    const isImg = IMG.test(path), isAud = !isImg && AUD.test(path);
+    if (!isImg && !isAud) continue;
+    const name = path.split('/').pop(), ext = name.split('.').pop().toLowerCase();
+    if (isImg) ni++; else na++;
+    out.push({ ...ent, idx: out.length, path, name, ext, kind: isImg ? 'img' : 'aud', lower: path.toLowerCase(), mime: MIME[ext] || (isAud ? 'audio/mpeg' : 'image/jpeg') });
+  }
+  E = out; imgTotal = ni; audTotal = na;
+}
+
+function pump() {
+  for (let i = 0; i < WORKER_COUNT; i++) {
+    const w = W[i];
+    if (w.job) continue;
+    let job = qFull.shift();
+    if (!job) {
+      while (qImg.length) {
+        const id = qImg.pop();
+        if (!urls.has(id) && !inflight.has(id) && !bad[id]) {
+          inflight.add(id);
+          job = { id, g: gen, wantHash: 0 };
+          break;
+        }
+      }
+    }
+    if (!job) {
+      while (qHash.length) {
+        const id = qHash.pop();
+        if (!known[id] && !inflight.has(id) && !bad[id]) {
+          inflight.add(id);
+          job = { id, g: gen, wantHash: 1 };
+          break;
+        }
+      }
+    }
+    if (!job) continue;
+    w.job = job;
+    const e = job.id !== undefined ? E[job.id] : null;
+    w.w.postMessage(job.ref ? { ref: job.ref } : { f: zip, off: e.off, csz: e.csz, m: e.m, mime: e.mime, wantHash: job.wantHash });
+  }
+}
+
+function done(w, d) {
+  const j = w.job; w.job = null;
+  if (j.id !== undefined) {
+    inflight.delete(j.id);
+    if (j.g === gen) {
+      if (d.err) { bad[j.id] = 1; failed++; }
+      else {
+        if (d.blob && !j.cb) {
+          const u = URL.createObjectURL(d.blob);
+          urls.set(j.id, u);
+          loaded++;
+          const im = els[j.id]?.querySelector('img');
+          if (im) im.src = u;
+        }
+        if (d.hi !== undefined && !known[j.id]) {
+          known[j.id] = 1; hi[j.id] = d.hi; lo[j.id] = d.lo; hashed++;
+          if (th !== null) D[j.id] = pc(d.hi ^ th) + pc(d.lo ^ tl);
+        }
+      }
+    }
+  }
+  if (j.cb) j.cb(d.err ? null : d);
+  pump();
+  scheduleProg();
+}
+
+function scheduleProg() {
+  if (progTimer) return;
+  progTimer = setTimeout(() => {
+    progTimer = 0;
+    const p = $('prog'), busy = inflight.size > 0 || qImg.length > 0 || qHash.length > 0;
+    $('mem').textContent = imgTotal ? `Load ${loaded}/${imgTotal} · ${WORKER_COUNT}W` + (hashed ? ` · Hash ${hashed}` : '') : '—';
+    $('hashAll').textContent = qHash.length ? 'Berhenti' : 'Hitung mirip';
+    p.classList.toggle('on', busy && imgTotal > 0);
+    p.firstElementChild.style.width = imgTotal ? ((loaded + failed) / imgTotal * 100) + '%' : '0';
+  }, 120);
+}
+
+function applyCols() {
+  const v = $('cols').value;
+  const n = v === 'auto' ? (innerWidth < 480 ? 2 : innerWidth < 900 ? 4 : 6) : +v;
+  gal.style.setProperty('--cols', n);
+}
+$('cols').onchange = applyCols;
+addEventListener('resize', applyCols);
+
+function buildDOM() {
+  gal.innerHTML = '';
+  els.length = 0;
+  const frag = document.createDocumentFragment();
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    const c = document.createElement('div');
+    c.className = 'cell' + (!showAudio && e.kind === 'aud' ? ' hide' : '');
+    c.dataset.id = i;
+    if (e.kind === 'aud') c.innerHTML = `<div class="aud">♪<small>${e.ext}</small></div><span>${e.name}</span>`;
+    else c.innerHTML = `<img alt="" decoding="async"><span>${e.name}</span>`;
+    c.onclick = () => openModal(i);
+    frag.appendChild(c);
+    els.push(c);
+  }
+  gal.appendChild(frag);
+}
+
+// Search langsung (tanpa debounce, hide/show DOM instan)
+function runSearch() {
+  const q = $('q').value.trim().toLowerCase();
+  const s = $('sort').value;
+  let visible = 0;
+
+  if (s === 'name' || (s === 'sim' && th !== null)) {
+    const order = E.map((_, i) => i);
+    if (s === 'name') order.sort((a, b) => E[a].name.localeCompare(E[b].name, undefined, { numeric: true }));
+    else order.sort((a, b) => D[a] - D[b]);
+    const frag = document.createDocumentFragment();
+    for (const i of order) frag.appendChild(els[i]);
+    gal.appendChild(frag);
+  }
+
+  for (let i = 0; i < E.length; i++) {
+    const e = E[i];
+    const ok = (showAudio || e.kind !== 'aud') && (!q || e.lower.includes(q));
+    els[i].classList.toggle('hide', !ok);
+    if (ok) visible++;
+  }
+  setS(`${visible} tampil (${imgTotal} foto · ${audTotal} audio)`);
+}
+$('q').oninput = runSearch;
+$('sort').onchange = runSearch;
+$('toggleAudio').onclick = () => {
+  showAudio = !showAudio;
+  $('toggleAudio').classList.toggle('on', showAudio);
+  $('toggleAudio').textContent = showAudio ? `Audio: ON (${audTotal})` : `Show Audio (${audTotal})`;
+  runSearch();
+};
+
+function setTarget(h, l, label) {
+  th = h; tl = l;
+  for (let i = 0; i < E.length; i++) D[i] = (E[i].kind === 'img' && known[i]) ? pc(hi[i] ^ h) + pc(lo[i] ^ l) : 99;
+  $('sort').value = 'sim'; $('resetSim').disabled = false;
+  runSearch();
+  setS(`Mirip dengan ${label}`);
+}
+function simFrom(id) {
+  if (E[id].kind !== 'img') return;
+  if (known[id]) return setTarget(hi[id], lo[id], E[id].name);
+  qFull.push({ id, g: gen, wantHash: 1, cb: d => { if (d && d.hi !== undefined) setTarget(d.hi, d.lo, E[id].name); } });
+  pump();
+}
+
+function getBlobUrl(id) {
+  if (urls.has(id)) return Promise.resolve(urls.get(id));
+  return new Promise(r => {
+    qFull.push({ id, g: gen, wantHash: 0, cb: d => {
+      if (!d || !d.blob) return r(null);
+      const u = URL.createObjectURL(d.blob);
+      urls.set(id, u);
+      r(u);
+    }});
+    pump();
+  });
+}
+
+function closeModal() {
+  $('modal').classList.remove('on');
+  const a = $('mAud'); a.pause(); a.removeAttribute('src');
+}
+async function openModal(id) {
+  mi = id;
+  const e = E[id], dl = $('mDl'), im = $('mImg'), au = $('mAud');
+  $('mT').textContent = e.path;
+  $('mSim').style.display = e.kind === 'img' ? '' : 'none';
+  dl.removeAttribute('href'); dl.download = e.name;
+  im.style.display = e.kind === 'img' ? 'block' : 'none';
+  au.style.display = e.kind === 'aud' ? 'block' : 'none';
+  au.pause(); au.removeAttribute('src'); im.removeAttribute('src');
+  $('modal').classList.add('on');
+  const u = await getBlobUrl(id);
+  if (mi !== id || !u) return;
+  dl.href = u;
+  if (e.kind === 'aud') { au.src = u; au.play().catch(() => {}); }
+  else im.src = u;
+}
+$('mClose').onclick = closeModal;
+$('mBody').onclick = ev => { if (ev.target === $('mBody')) closeModal(); };
+$('mPrev').onclick = () => {
+  for (let i = mi - 1; i >= 0; i--) if (!els[i].classList.contains('hide')) return openModal(i);
+};
+$('mNext').onclick = () => {
+  for (let i = mi + 1; i < E.length; i++) if (!els[i].classList.contains('hide')) return openModal(i);
+};
+$('mSim').onclick = () => { const id = mi; closeModal(); simFrom(id); };
+addEventListener('keydown', e => {
+  if (!$('modal').classList.contains('on')) return;
+  if (e.key === 'Escape') closeModal();
+});
+
+function reset() {
+  gen++; zip = null; E = []; th = null; hashed = 0; loaded = 0; failed = 0; imgTotal = 0; audTotal = 0; showAudio = false;
+  qImg.length = qHash.length = qFull.length = 0; inflight.clear();
+  for (const u of urls.values()) URL.revokeObjectURL(u);
+  urls.clear(); gal.innerHTML = ''; els.length = 0; closeModal();
+  $('toggleAudio').classList.remove('on'); $('toggleAudio').textContent = 'Show Audio';
+  for (const k of ['q', 'sort', 'pickRef', 'hashAll', 'toggleAudio', 'resetSim', 'clear']) $(k).disabled = true;
+  scheduleProg();
+}
+
+async function load(f) {
+  reset();
+  applyCols();
+  setS('Mengindeks ' + f.name + '…');
+  try { await index(f); } catch (x) { setS('Gagal: ' + x, true); return; }
+  zip = f;
+  const N = E.length;
+  hi = new Uint32Array(N); lo = new Uint32Array(N); known = new Uint8Array(N); bad = new Uint8Array(N); D = new Uint8Array(N).fill(99);
+  $('q').value = '';
+  for (const k of ['q', 'sort', 'pickRef', 'hashAll', 'clear']) $(k).disabled = false;
+  $('toggleAudio').disabled = audTotal === 0;
+  $('toggleAudio').textContent = `Show Audio (${audTotal})`;
+  buildDOM();
+  for (let i = N - 1; i >= 0; i--) if (E[i].kind === 'img') qImg.push(i);
+  runSearch();
+  pump();
+}
+
+$('pickZip').onclick = () => { $('zipIn').value = ''; $('zipIn').click(); };
+$('zipIn').onchange = () => { const f = $('zipIn').files[0]; if (f) load(f); };
+$('pickRef').onclick = () => { $('refIn').value = ''; $('refIn').click(); };
+$('refIn').onchange = () => {
+  const f = $('refIn').files[0]; if (!f) return;
+  qFull.push({ ref: f, g: gen, cb: d => { if (d && d.hi !== undefined) setTarget(d.hi, d.lo, f.name); } });
+  pump();
+};
+$('hashAll').onclick = () => {
+  if (qHash.length) { qHash.length = 0; return scheduleProg(); }
+  for (let i = E.length - 1; i >= 0; i--) if (E[i].kind === 'img' && !known[i] && !bad[i]) qHash.push(i);
+  pump(); scheduleProg();
+};
+$('resetSim').onclick = () => { th = null; $('resetSim').disabled = true; $('sort').value = 'idx'; runSearch(); };
+$('clear').onclick = () => { reset(); setS('Dibersihkan.'); };
+applyCols();
+</script>
+</body>
+</html>

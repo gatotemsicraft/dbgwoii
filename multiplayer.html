@@ -4,7 +4,7 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
     <title>Tes Multiplayer HP & PC</title>
-    <script src="https://jsdelivr.net"></script>
+    <script src="https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.5/peerjs.min.js" defer></script>
     <style>
         * {
             box-sizing: border-box;
@@ -65,7 +65,6 @@
             display: block;
             margin: 0 auto;
         }
-        /* Desain Tombol D-Pad HP */
         .dpad {
             display: grid;
             grid-template-columns: repeat(3, 65px);
@@ -106,7 +105,6 @@
 
     <canvas id="gameCanvas" width="360" height="300"></canvas>
 
-    <!-- Kontrol Sentuh untuk HP -->
     <div class="dpad">
         <div class="empty"></div>
         <button id="btn-up">▲</button>
@@ -120,115 +118,115 @@
     </div>
 
     <script>
-        const canvas = document.getElementById('gameCanvas');
-        const ctx = canvas.getContext('2d');
+        window.addEventListener('DOMContentLoaded', () => {
+            const canvas = document.getElementById('gameCanvas');
+            const ctx = canvas.getContext('2d');
 
-        let myPlayer = { x: 80, y: 135, color: '#00a8ff' };
-        let otherPlayer = { x: 250, y: 135, color: '#ff4757' };
-        let conn = null;
+            let myPlayer = { x: 80, y: 135, color: '#00a8ff' };
+            let otherPlayer = { x: 250, y: 135, color: '#ff4757' };
+            let conn = null;
 
-        // 1. Inisialisasi PeerJS
-        const peer = new Peer();
-
-        peer.on('open', (id) => {
-            document.getElementById('my-id').innerText = id;
-        });
-
-        peer.on('error', (err) => {
-            document.getElementById('my-id').innerText = "Error: " + err.type;
-        });
-
-        peer.on('connection', (connection) => {
-            conn = connection;
-            setupConnection();
-        });
-
-        function copyId() {
-            const idText = document.getElementById('my-id').innerText;
-            navigator.clipboard.writeText(idText);
-            alert("ID berhasil disalin: " + idText);
-        }
-
-        function connectToPeer() {
-            const friendId = document.getElementById('peer-id-input').value.trim();
-            if (!friendId) return alert("Tempel ID teman dulu!");
-            conn = peer.connect(friendId);
-            setupConnection();
-        }
-
-        function setupConnection() {
-            conn.on('open', () => {
-                document.getElementById('status').innerText = "Status: TERHUBUNG!";
-                document.getElementById('status').style.color = "#2ed573";
-            });
-
-            conn.on('data', (data) => {
-                otherPlayer.x = data.x;
-                otherPlayer.y = data.y;
-            });
-        }
-
-        // 2. Fungsi Gerak & Kirim Data
-        function movePlayer(dx, dy) {
-            myPlayer.x = Math.max(0, Math.min(canvas.width - 30, myPlayer.x + dx));
-            myPlayer.y = Math.max(0, Math.min(canvas.height - 30, myPlayer.y + dy));
-
-            if (conn && conn.open) {
-                conn.send({ x: myPlayer.x, y: myPlayer.y });
+            if (typeof Peer === 'undefined') {
+                document.getElementById('my-id').innerText = "Gagal muat PeerJS (Cek Koneksi)";
+                return;
             }
-        }
 
-        // Kontrol Keyboard (PC)
-        window.addEventListener('keydown', (e) => {
-            const speed = 15;
-            if (e.key === 'ArrowUp') movePlayer(0, -speed);
-            if (e.key === 'ArrowDown') movePlayer(0, speed);
-            if (e.key === 'ArrowLeft') movePlayer(-speed, 0);
-            if (e.key === 'ArrowRight') movePlayer(speed, 0);
-        });
+            const peer = new Peer();
 
-        // Kontrol Sentuh & Klik (HP)
-        function bindButton(id, dx, dy) {
-            const btn = document.getElementById(id);
-            let interval;
+            peer.on('open', (id) => {
+                document.getElementById('my-id').innerText = id;
+            });
 
-            const startMove = (e) => {
-                e.preventDefault();
-                movePlayer(dx, dy);
-                interval = setInterval(() => movePlayer(dx, dy), 80); // Tahan tombol biar jalan terus
+            peer.on('error', (err) => {
+                document.getElementById('my-id').innerText = "Error: " + err.type;
+            });
+
+            peer.on('connection', (connection) => {
+                conn = connection;
+                setupConnection();
+            });
+
+            window.copyId = function() {
+                const idText = document.getElementById('my-id').innerText;
+                navigator.clipboard.writeText(idText);
+                alert("ID berhasil disalin: " + idText);
             };
 
-            const stopMove = () => clearInterval(interval);
+            window.connectToPeer = function() {
+                const friendId = document.getElementById('peer-id-input').value.trim();
+                if (!friendId) return alert("Tempel ID teman dulu!");
+                conn = peer.connect(friendId);
+                setupConnection();
+            };
 
-            btn.addEventListener('touchstart', startMove);
-            btn.addEventListener('touchend', stopMove);
-            btn.addEventListener('mousedown', startMove);
-            btn.addEventListener('mouseup', stopMove);
-            btn.addEventListener('mouseleave', stopMove);
-        }
+            function setupConnection() {
+                conn.on('open', () => {
+                    document.getElementById('status').innerText = "Status: TERHUBUNG!";
+                    document.getElementById('status').style.color = "#2ed573";
+                });
 
-        const step = 12;
-        bindButton('btn-up', 0, -step);
-        bindButton('btn-down', 0, step);
-        bindButton('btn-left', -step, 0);
-        bindButton('btn-right', step, 0);
+                conn.on('data', (data) => {
+                    otherPlayer.x = data.x;
+                    otherPlayer.y = data.y;
+                });
+            }
 
-        // 3. Render Game Loop
-        function gameLoop() {
-            ctx.clearRect(0, 0, canvas.width, canvas.height);
+            function movePlayer(dx, dy) {
+                myPlayer.x = Math.max(0, Math.min(canvas.width - 30, myPlayer.x + dx));
+                myPlayer.y = Math.max(0, Math.min(canvas.height - 30, myPlayer.y + dy));
 
-            // Gambar Player Kita (Biru)
-            ctx.fillStyle = myPlayer.color;
-            ctx.fillRect(myPlayer.x, myPlayer.y, 30, 30);
+                if (conn && conn.open) {
+                    conn.send({ x: myPlayer.x, y: myPlayer.y });
+                }
+            }
 
-            // Gambar Player Teman (Merah)
-            ctx.fillStyle = otherPlayer.color;
-            ctx.fillRect(otherPlayer.x, otherPlayer.y, 30, 30);
+            window.addEventListener('keydown', (e) => {
+                const speed = 15;
+                if (e.key === 'ArrowUp') movePlayer(0, -speed);
+                if (e.key === 'ArrowDown') movePlayer(0, speed);
+                if (e.key === 'ArrowLeft') movePlayer(-speed, 0);
+                if (e.key === 'ArrowRight') movePlayer(speed, 0);
+            });
 
-            requestAnimationFrame(gameLoop);
-        }
+            function bindButton(id, dx, dy) {
+                const btn = document.getElementById(id);
+                let interval;
 
-        gameLoop();
+                const startMove = (e) => {
+                    e.preventDefault();
+                    movePlayer(dx, dy);
+                    interval = setInterval(() => movePlayer(dx, dy), 80);
+                };
+
+                const stopMove = () => clearInterval(interval);
+
+                btn.addEventListener('touchstart', startMove);
+                btn.addEventListener('touchend', stopMove);
+                btn.addEventListener('mousedown', startMove);
+                btn.addEventListener('mouseup', stopMove);
+                btn.addEventListener('mouseleave', stopMove);
+            }
+
+            const step = 12;
+            bindButton('btn-up', 0, -step);
+            bindButton('btn-down', 0, step);
+            bindButton('btn-left', -step, 0);
+            bindButton('btn-right', step, 0);
+
+            function gameLoop() {
+                ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+                ctx.fillStyle = myPlayer.color;
+                ctx.fillRect(myPlayer.x, myPlayer.y, 30, 30);
+
+                ctx.fillStyle = otherPlayer.color;
+                ctx.fillRect(otherPlayer.x, otherPlayer.y, 30, 30);
+
+                requestAnimationFrame(gameLoop);
+            }
+
+            gameLoop();
+        });
     </script>
 </body>
 </html>

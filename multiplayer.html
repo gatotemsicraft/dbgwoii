@@ -1,0 +1,104 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <title>Tes Multiplayer Sederhana</title>
+    <script src="https://unpkg.com"></script>
+    <style>
+        body { font-family: sans-serif; text-align: center; background: #222; color: white; }
+        canvas { background: #333; border: 2px solid #fff; margin-top: 10px; }
+        .controls { margin: 15px; }
+        input, button { padding: 8px; font-size: 14px; }
+    </style>
+</head>
+<body>
+
+    <h2>Tes Gerak Multiplayer</h2>
+    
+    <div class="controls">
+        <p>ID Kamu: <strong id="my-id">Memuat...</strong></p>
+        <input type="text" id="peer-id-input" placeholder="Masukkan ID Teman">
+        <button onclick="connectToPeer()">Gabung / Connect</button>
+        <p id="status">Status: Belum terhubung</p>
+    </div>
+
+    <canvas id="gameCanvas" width="500" height="400"></canvas>
+    <p>Gunakan <b>Tombol Panah (Arrow Keys)</b> di keyboard untuk bergerak.</p>
+
+    <script>
+        const canvas = document.getElementById('gameCanvas');
+        const ctx = canvas.getContext('2d');
+        
+        // Posisi player kita (Biru) dan teman (Merah)
+        let myPlayer = { x: 100, y: 200, color: '#00a8ff' };
+        let otherPlayer = { x: 350, y: 200, color: '#ff4757' };
+        let conn = null;
+
+        // 1. Inisialisasi PeerJS
+        const peer = new Peer(); 
+
+        peer.on('open', (id) => {
+            document.getElementById('my-id').innerText = id;
+        });
+
+        // Jika ada teman yang connect ke kita
+        peer.on('connection', (connection) => {
+            conn = connection;
+            setupConnection();
+        });
+
+        // Fungsi untuk connect ke ID teman
+        function connectToPeer() {
+            const friendId = document.getElementById('peer-id-input').value;
+            if (!friendId) return alert("Masukkan ID teman dulu!");
+            conn = peer.connect(friendId);
+            setupConnection();
+        }
+
+        // Atur penerimaan data posisi
+        function setupConnection() {
+            document.getElementById('status').innerText = "Status: TERHUBUNG!";
+            document.getElementById('status').style.color = "#2ed573";
+
+            conn.on('data', (data) => {
+                // Terima koordinat baru dari teman
+                otherPlayer.x = data.x;
+                otherPlayer.y = data.y;
+            });
+        }
+
+        // 2. Kontrol Gerakan Keyboard
+        window.addEventListener('keydown', (e) => {
+            const speed = 10;
+            let moved = false;
+
+            if (e.key === 'ArrowUp') { myPlayer.y -= speed; moved = true; }
+            if (e.key === 'ArrowDown') { myPlayer.y += speed; moved = true; }
+            if (e.key === 'ArrowLeft') { myPlayer.x -= speed; moved = true; }
+            if (e.key === 'ArrowRight') { myPlayer.x += speed; moved = true; }
+
+            // Jika bergerak dan terhubung, kirim posisi baru ke teman
+            if (moved && conn && conn.open) {
+                conn.send({ x: myPlayer.x, y: myPlayer.y });
+            }
+        });
+
+        // 3. Render Game Loop (60 FPS)
+        function gameLoop() {
+            ctx.clearRect(0, 0, canvas.width, canvas.height);
+
+            // Gambar Player Kita (Biru)
+            ctx.fillStyle = myPlayer.color;
+            ctx.fillRect(myPlayer.x, myPlayer.y, 30, 30);
+
+            // Gambar Player Teman (Merah)
+            ctx.fillStyle = otherPlayer.color;
+            ctx.fillRect(otherPlayer.x, otherPlayer.y, 30, 30);
+
+            requestAnimationFrame(gameLoop);
+        }
+
+        gameLoop();
+    </script>
+</body>
+</html>

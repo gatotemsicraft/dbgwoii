@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8" />
+<meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no" />
+<title>🐍 Snake Multiplayer</title>
+<style>
+  * { margin:0; padding:0; box-sizing:border-box; -webkit-tap-highlight-color:transparent; }
+  body {
+    background:#0a0e17; color:#fff;
+    font-family:'Segoe UI', system-ui, sans-serif;
+    overflow:hidden; height:100vh; height:100dvh;
+    touch-action:none; user-select:none;
+  }
+  canvas { display:block; position:fixed; inset:0; }
+
+  /* ===== MENU ===== */
+  #menu {
+    position:fixed; inset:0;
+    background:radial-gradient(circle at 50% 50%, #14213d, #0a0e17);
+    display:flex; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:20; padding:20px;
+  }
+  #menu h1 {
+    font-size:clamp(2rem,8vw,3rem); margin-bottom:8px;
+    background:linear-gradient(90deg,#00ff99,#00c3ff,#ff00c8);
+    -webkit-background-clip:text; -webkit-text-fill-color:transparent;
+    text-align:center;
+  }
+  #menu p { color:#888; margin-bottom:24px; text-align:center; font-size:14px; }
+
+  .panel {
+    background:rgba(20,30,50,0.8); border:1px solid #2a3550;
+    border-radius:14px; padding:20px; width:100%; max-width:340px;
+    margin-bottom:14px;
+  }
+  .panel h3 { font-size:15px; color:#00c3ff; margin-bottom:12px; }
+
+  .form-group { margin:10px 0; }
+  .form-group label { display:block; margin-bottom:6px; color:#aaa; font-size:13px; }
+  .form-group input {
+    width:100%; padding:12px;
+    background:#1a2233; border:1px solid #2a3550;
+    color:#fff; border-radius:8px; font-size:16px; outline:none;
+  }
+  .form-group input:focus { border-color:#00c3ff; }
+
+  .color-row { display:flex; gap:8px; flex-wrap:wrap; }
+  .color-btn {
+    width:36px; height:36px; border-radius:50%;
+    border:3px solid transparent; cursor:pointer;
+    transition:.15s;
+  }
+  .color-btn.active { border-color:#fff; transform:scale(1.15); }
+
+  .btn {
+    padding:14px 20px; border:none; border-radius:10px;
+    font-size:16px; font-weight:bold; cursor:pointer;
+    transition:.15s; width:100%; margin-top:8px;
+  }
+  .btn-primary {
+    background:linear-gradient(90deg,#00ff99,#00c3ff);
+    color:#0a0e17;
+  }
+  .btn-primary:hover { transform:scale(1.03); }
+  .btn-secondary {
+    background:#2a3550; color:#fff;
+  }
+  .btn-secondary:hover { background:#3a4560; }
+  .btn:disabled { opacity:.5; cursor:not-allowed; transform:none; }
+
+  #roomCode {
+    font-size:2rem; font-weight:bold; letter-spacing:4px;
+    text-align:center; color:#00ff99; padding:12px;
+    background:#0a0e17; border-radius:10px; margin:10px 0;
+    font-family:monospace;
+  }
+  #roomInfo { text-align:center; font-size:13px; color:#aaa; margin-bottom:8px; }
+  #playerList { font-size:13px; max-height:120px; overflow-y:auto; }
+  .player-item {
+    padding:4px 8px; border-radius:6px; margin:2px 0;
+    display:flex; align-items:center; gap:6px;
+  }
+  .player-dot { width:10px; height:10px; border-radius:50%; }
+  .player-badge {
+    background:#00c3ff; color:#0a0e17;
+    padding:1px 6px; border-radius:4px;
+    font-size:10px; font-weight:bold; margin-left:auto;
+  }
+
+  .status { text-align:center; font-size:13px; margin-top:10px; }
+  .status.connecting { color:#ffcc00; }
+  .status.error { color:#ff3b30; }
+
+  /* ===== HUD ===== */
+  #hud {
+    position:fixed; top:10px; left:10px;
+    background:rgba(0,0,0,0.65);
+    padding:8px 14px; border-radius:10px;
+    font-size:13px; display:none; z-index:5;
+    backdrop-filter:blur(10px);
+  }
+  #hud b { color:#00ff99; }
+
+  #leaderboard {
+    position:fixed; top:10px; right:10px;
+    background:rgba(0,0,0,0.65);
+    padding:10px 14px; border-radius:10px;
+    min-width:150px; display:none; z-index:5;
+    backdrop-filter:blur(10px);
+  }
+  #leaderboard h3 { font-size:13px; color:#00c3ff; margin-bottom:6px; }
+  .lb-row {
+    display:flex; justify-content:space-between;
+    font-size:12px; padding:2px 0;
+  }
+
+  #roomIndicator {
+    position:fixed; bottom:10px; left:10px;
+    background:rgba(0,0,0,0.65);
+    padding:6px 12px; border-radius:8px;
+    font-size:12px; display:none; z-index:5;
+    backdrop-filter:blur(10px);
+  }
+
+  /* ===== CONTROLS (mobile) ===== */
+  #controls {
+    position:fixed; bottom:20px; right:20px;
+    display:none; z-index:5;
+    grid-template-columns:repeat(3,60px);
+    grid-template-rows:repeat(3,60px);
+    gap:6px;
+  }
+  .ctrl-btn {
+    background:rgba(0,195,255,0.2);
+    border:2px solid rgba(0,195,255,0.5);
+    border-radius:12px;
+    display:flex; align-items:center; justify-content:center;
+    color:#00c3ff; font-size:24px; font-weight:bold;
+    cursor:pointer; transition:.1s;
+    backdrop-filter:blur(5px);
+  }
+  .ctrl-btn:active { background:rgba(0,195,255,0.5); transform:scale(0.95); }
+  .ctrl-up    { grid-column:2; grid-row:1; }
+  .ctrl-left  { grid-column:1; grid-row:2; }
+  .ctrl-right { grid-column:3; grid-row:2; }
+  .ctrl-down  { grid-column:2; grid-row:3; }
+
+  /* ===== DEAD ===== */
+  #dead {
+    position:fixed; inset:0;
+    background:rgba(0,0,0,0.85);
+    display:none; flex-direction:column;
+    align-items:center; justify-content:center;
+    z-index:8; padding:20px;
+  }
+  #dead h2 { font-size:clamp(2rem,10vw,3rem); color:#ff3b30; margin-bottom:12px; }
+  #dead p { font-size:16px; margin-bottom:20px; color:#ccc; }
+  #dead button { max-width:280px; }
+
+  /* ===== TOAST ===== */
+  #toast {
+    position:fixed; top:50%; left:50%;
+    transform:translate(-50%,-50%);
+    background:rgba(0,0,0,0.9);
+    padding:16px 28px; border-radius:12px;
+    font-size:15px; z-index:30; display:none;
+    border:1px solid #00c3ff;
+    max-width:80vw; text-align:center;
+  }
+
+  @media (max-width:600px) {
+    #leaderboard { min-width:120px; padding:8px 10px; }
+    #hud { font-size:11px; padding:6px 10px; }
+  }
+</style>
+</head>
+<body>
+
+<!-- MENU -->
+<div id="menu">
+  <h1>🐍 Snake Multiplayer</h1>
+  <p>Main bareng teman dari mana saja!</p>
+
+  <!-- SETUP -->
+  <div class="panel" id="setupPanel">
+    <h3>🎨 Profil Kamu</h3>
+    <div class="form-group">
+      <label>Nama Ular</label>
+      <input type="text" id="nameInput" placeholder="Ketik nama..." maxlength="15" />
+    </div>
+    <div class="form-group">
+      <label>Warna Ular</label>
+      <div class="color-row" id="colorRow">
+        <div class="color-btn active" style="background:#00ff99" data-color="#00ff99"></div>
+        <div class="color-btn" style="background:#00c3ff" data-color="#00c3ff"></div>
+        <div class="color-btn" style="background:#ff3b30" data-color="#ff3b30"></div>
+        <div class="color-btn" style="background:#ffcc00" data-color="#ffcc00"></div>
+        <div class="color-btn" style="background:#9b59b6" data-color="#9b59b6"></div>
+        <div class="color-btn" style="background:#ff00c8" data-color="#ff00c8"></div>
+        <div class="color-btn" style="background:#ff9500" data-color="#ff9500"></div>
+        <div class="color-btn" style="background:#2ecc71" data-color="#2ecc71"></div>
+        <div class="color-btn" style="background:#e74c3c" data-color="#e74c3c"></div>
+        <div class="color-btn" style="background:#1abc9c" data-color="#1abc9c"></div>
+      </div>
+    </div>
+    <button class="btn btn-primary" id="createRoomBtn">🏠 BUAT ROOM (Host)</button>
+    <button class="btn btn-secondary" id="joinModeBtn">🚪 MASUK ROOM</button>
+  </div>
+
+  <!-- JOIN PANEL -->
+  <div class="panel" id="joinPanel" style="display:none;">
+    <h3>🚪 Masuk Room</h3>
+    <div class="form-group">
+      <label>Kode Room (dari Host)</label>
+      <input type="text" id="codeInput" placeholder="Contoh: ABCD12" maxlength="6" style="text-transform:uppercase; text-align:center; font-size:22px; letter-spacing:4px;" />
+    </div>
+    <button class="btn btn-primary" id="joinRoomBtn">MASUK ▶</button>
+    <button class="btn btn-secondary" id="backBtn">← Kembali</button>
+    <div class="status" id="joinStatus"></div>
+  </div>
+
+  <!-- HOST PANEL -->
+  <div class="panel" id="hostPanel" style="display:none;">
+    <h3>🏠 Room Kamu</h3>
+    <div id="roomInfo">Bagikan kode ini ke temanmu:</div>
+    <div id="roomCode">------</div>
+    <button class="btn btn-secondary" id="copyCodeBtn">📋 Copy Kode</button>
+    <div style="margin-top:12px;">
+      <div style="font-size:13px; color:#aaa; margin-bottom:4px;">Pemain di Room:</div>
+      <div id="playerList"></div>
+    </div>
+    <button class="btn btn-primary" id="startHostBtn" disabled>MULAI GAME ▶</button>
+    <div class="status" id="hostStatus"></div>
+  </div>
+</div>
+
+<!-- HUD -->
+<div id="hud">Nama: <b id="hudName">-</b> | Skor: <b id="hudScore">0</b> | Pemain: <b id="hudPlayers">0</b></div>
+
+<!-- LEADERBOARD -->
+<div id="leaderboard">
+  <h3>🏆 Leaderboard</h3>
+  <div id="lbList"></div>
+</div>
+
+<!-- ROOM INDICATOR -->
+<div id="roomIndicator">Room: <b id="roomCodeSmall">-</b></div>
+
+<!-- CONTROLS -->
+<div id="controls">
+  <div class="ctrl-btn ctrl-up"    data-dir="up">▲</div>
+  <div class="ctrl-btn ctrl-left"  data-dir="left">◀</div>
+  <div class="ctrl-btn ctrl-right" data-dir="right">▶</div>
+  <div class="ctrl-btn ctrl-down"  data-dir="down">▼</div>
+</div>
+
+<!-- DEAD -->
+<div id="dead">
+  <h2>💀 Kamu Mati!</h2>
+  <p>Skor Akhir: <b id="finalScore">0</b></p>
+  <button class="btn btn-primary" id="respawnBtn">MAIN LAGI</button>
+</div>
+
+<!-- TOAST -->
+<div id="toast"></div>
+
+<canvas id="game"></canvas>
+
+<!-- PeerJS -->
+<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+// ============================================================
+// KONFIGURASI
+// ============================================================
+const WORLD_W = 3000, WORLD_H = 3000;
+const FOOD_COUNT = 250;
+const TICK = 60;          // ms per frame
+const SPEED = 12;         // pixel per tick
+const FRUITS = [
+  { emoji:'🍎', color:'#ff3b30', points:1, size:8 },
+  { emoji:'🍌', color:'#ffcc00', points:2, size:9 },
+  { emoji:'🍇', color:'#9b59b6', points:3, size:9 },
+  { emoji:'🍓', color:'#ff2d55', points:2, size:8 },
+  { emoji:'🍊', color:'#ff9500', points:1, size:8 },
+  { emoji:'🍉', color:'#2ecc71', points:4, size:11 },
+  { emoji:'🍒', color:'#e74c3c', points:2, size:8 },
+  { emoji:'🥝', color:'#7ed321', points:2, size:8 },
+  { emoji:'🍍', color:'#f1c40f', points:3, size:10 },
+  { emoji:'🍑', color:'#ff6b81', points:2, size:9 },
+];
+
+// ============================================================
+// UTILS
+// ============================================================
+function randFruit() { return FRUITS[Math.floor(Math.random()*FRUITS.length)]; }
+function makeFood() {
+  const f = randFruit();
+  return { id:Math.random().toString(36).slice(2), x:Math.random()*WORLD_W, y:Math.random()*WORLD_H, ...f };
+}
+function randCode() {
+  const chars = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  let s = '';
+  for (let i=0;i<6;i++) s += chars[Math.floor(Math.random()*chars.length)];
+  return s;
+}
+function toast(msg, ms=2000) {
+  const t = document.getElementById('toast');
+  t.textContent = msg; t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(()=>t.style.display='none', ms);
+}
+
+// ============================================================
+// STATE GLOBAL
+// ============================================================
+let myName = 'Anonim';
+let myColor = '#00ff99';
+let myPeerId = null;
+let myRole = 'none';       // 'host' | 'client' | 'none'
+let roomCode = '';
+let peer = null;
+let connections = [];      // host: koneksi ke semua client
+let hostConn = null;       // client: koneksi ke host
+
+// Game state (dibagikan ke semua)
+let gameState = {
+  players: {},   // id -> {name, color, snake, dir, alive, score}
+  foods: [],
+  running: false,
+};
+
+// Client input buffer
+let pendingDir = null;
+
+// ============================================================
+// PEERJS (WebRTC multiplayer)
+// ============================================================
+const PEER_CONFIG = {
+  debug: 1,
+  config: {
+    iceServers: [
+      { urls: 'stun:stun.l.google.com:19302' },
+      { urls: 'stun:stun1.l.google.com:19302' },
+      { urls: 'stun:stun2.l.google.com:19302' },
+    ],
+  },
+};
+
+function initPeer(id) {
+  return new Promise((resolve, reject) => {
+    peer = new Peer(id, PEER_CONFIG);
+    peer.on('open', (pid) => {
+      myPeerId = pid;
+      resolve(pid);
+    });
+    peer.on('error', (err) => {
+      console.error('Peer error:', err);
+      reject(err);
+    });
+    peer.on('disconnected', () => {
+      console.log('Peer disconnected, trying reconnect...');
+      setTimeout(() => peer.reconnect(), 1000);
+    });
+  });
+}
+
+// ============================================================
+// HOST: BUAT ROOM
+// ============================================================
+async function createRoom() {
+  const btn = document.getElementById('createRoomBtn');
+  btn.disabled = true;
+  btn.textContent = '⏳ Membuat room...';
+
+  try {
+    // Pakai prefix unik biar gak bentrok
+    roomCode = randCode();
+    const peerId = 'snake-mp-' + roomCode;
+    await initPeer(peerId);
+    myRole = 'host';
+
+    // Setup listeners untuk client yang join
+    peer.on('connection', (conn) => {
+      console.log('Client connected:', conn.peer);
+      connections.push(conn);
+
+      conn.on('open', () => {
+        // Terima info player
+        conn.on('data', (data) => handleHostData(conn, data));
+      });
+
+      conn.on('close', () => {
+        connections = connections.filter(c => c !== conn);
+        delete gameState.players[conn.peer];
+        updateHostPlayerList();
+      });
+
+      conn.on('error', (err) => console.error('Conn error:', err));
+    });
+
+    // Tampilkan panel host
+    document.getElementById('setupPanel').style.display = 'none';
+    document.getElementById('hostPanel').style.display = 'block';
+    document.getElementById('roomCode').textContent = roomCode;
+    document.getElementById('hostStatus').textContent = '✅ Room siap! Bagikan kode ke teman.';
+    document.getElementById('hostStatus').className = 'status';
+
+    // Update list
+    document.getElementById('startHostBtn').disabled = true;
+  } catch (err) {
+    toast('❌ Gagal buat room: ' + err.message, 4000);
+    btn.disabled = false;
+    btn.textContent = '🏠 BUAT ROOM (Host)';
+    myRole = 'none';
+  }
+}
+
+function updateHostPlayerList() {
+  const list = document.getElementById('playerList');
+  const entries = Object.entries(gameState.players);
+  if (entries.length === 0) {
+    list.innerHTML = '<div style="color:#666; font-size:12px;">Belum ada pemain</div>';
+  } else {
+    list.innerHTML = entries.map(([id, p]) => {
+      const badge = id === myPeerId ? '<span class="player-badge">HOST</span>' : '';
+      return `<div class="player-item">
+        <div class="player-dot" style="background:${p.color}"></div>
+        <span>${p.name}</span>${badge}
+      </div>`;
+    }).join('');
+  }
+  document.getElementById('startHostBtn').disabled = entries.length < 1;
+}
+
+// ============================================================
+// CLIENT: MASUK ROOM
+// ============================================================
+async function joinRoom(code) {
+  const btn = document.getElementById('joinRoomBtn');
+  const status = document.getElementById('joinStatus');
+  btn.disabled = true;
+  status.textContent = '⏳ Menghubungi host...';
+  status.className = 'status connecting';
+
+  try {
+    code = code.toUpperCase().trim();
+    if (code.length !== 6) throw new Error('Kode harus 6 karakter');
+
+    await initPeer();
+    myRole = 'client';
+    roomCode = code;
+
+    const hostPeerId = 'snake-mp-' + code;
+    const conn = peer.connect(hostPeerId, { reliable: true });
+    hostConn = conn;
+
+    conn.on('open', () => {
+      console.log('Connected to host!');
+      // Kirim info player
+      conn.send({ type: 'join', name: myName, color: myColor });
+    });
+
+    conn.on('data', (data) => handleClientData(data));
+
+    conn.on('close', () => {
+      toast('❌ Koneksi ke host terputus!', 3000);
+      document.getElementById('dead').style.display = 'none';
+      document.getElementById('hud').style.display = 'none';
+      document.getElementById('leaderboard').style.display = 'none';
+      document.getElementById('controls').style.display = 'none';
+      document.getElementById('roomIndicator').style.display = 'none';
+      document.getElementById('menu').style.display = 'flex';
+      document.getElementById('joinPanel').style.display = 'block';
+      document.getElementById('setupPanel').style.display = 'none';
+    });
+
+    conn.on('error', (err) => {
+      console.error('Client conn error:', err);
+      status.textContent = '❌ Gagal connect: ' + err.message;
+      status.className = 'status error';
+      btn.disabled = false;
+    });
+
+    // Timeout
+    setTimeout(() => {
+      if (hostConn && !hostConn.open) {
+        status.textContent = '❌ Host tidak ditemukan. Cek kode room.';
+        status.className = 'status error';
+        btn.disabled = false;
+      }
+    }, 8000);
+
+  } catch (err) {
+    status.textContent = '❌ ' + err.message;
+    status.className = 'status error';
+    btn.disabled = false;
+  }
+}
+
+// ============================================================
+// DATA HANDLERS
+// ============================================================
+function handleHostData(conn, data) {
+  if (data.type === 'join') {
+    // Tambah player
+    gameState.players[conn.peer] = {
+      name: (data.name || 'Anonim').slice(0,15),
+      color: data.color || '#00ff99',
+      snake: makeInitialSnake(),
+      dir: { x:1, y:0 },
+      alive: true,
+      score: 0,
+    };
+    updateHostPlayerList();
+    toast(`👋 ${data.name} bergabung!`);
+    // Broadcast player list ke semua
+    broadcast({ type:'playerList', players: Object.keys(gameState.players).map(id => ({
+      id, name: gameState.players[id].name, color: gameState.players[id].color
+    }))});
+  }
+  else if (data.type === 'dir') {
+    const p = gameState.players[conn.peer];
+    if (p && p.alive) {
+      // Cegah balik badan
+      if (p.dir.x === -data.x && p.dir.y === -data.y) return;
+      if (data.x !== 0 || data.y !== 0) p.dir = { x:data.x, y:data.y };
+    }
+  }
+  else if (data.type === 'respawn') {
+    const p = gameState.players[conn.peer];
+    if (p) {
+      p.alive = true;
+      p.score = 0;
+      p.snake = makeInitialSnake();
+      p.dir = { x:1, y:0 };
+    }
+  }
+}
+
+function handleClientData(data) {
+  if (data.type === 'state') {
+    gameState = data.state;
+    onStateUpdate();
+  }
+  else if (data.type === 'start') {
+    // Host mulai game
+    document.getElementById('menu').style.display = 'none';
+    document.getElementById('hud').style.display = 'block';
+    document.getElementById('leaderboard').style.display = 'block';
+    document.getElementById('roomIndicator').style.display = 'block';
+    document.getElementById('roomCodeSmall').textContent = roomCode;
+    showControls();
+    joined = true;
+  }
+  else if (data.type === 'playerList') {
+    document.getElementById('hudPlayers').textContent = data.players.length;
+  }
+  else if (data.type === 'kicked') {
+    toast('❌ Kamu dikeluarkan dari room', 3000);
+  }
+  else if (data.type === 'hostClosed') {
+    toast('❌ Host menutup room', 3000);
+    location.reload();
+  }
+}
+
+function broadcast(msg, exceptConn = null) {
+  connections.forEach(c => {
+    if (c !== exceptConn && c.open) {
+      try { c.send(msg); } catch(e){}
+    }
+  });
+}
+
+// ============================================================
+// GAME LOGIC (HOST ONLY)
+// ============================================================
+function makeInitialSnake() {
+  const x = Math.random() * WORLD_W;
+  const y = Math.random() * WORLD_H;
+  return [
+    { x, y },
+    { x: x - 15, y },
+    { x: x - 30, y },
+  ];
+}
+
+function initHostGame() {
+  // Tambahkan host sebagai player
+  gameState.players[myPeerId] = {
+    name: myName,
+    color: myColor,
+    snake: makeInitialSnake(),
+    dir: { x:1, y:0 },
+    alive: true,
+    score: 0,
+  };
+  // Buat buah
+  gameState.foods = [];
+  for (let i=0;i<FOOD_COUNT;i++) gameState.foods.push(makeFood());
+  gameState.running = true;
+}
+
+let hostLoopTimer = null;
+let hostDeadTimers = {};
+
+function hostGameLoop() {
+  if (!gameState.running) return;
+
+  // Gerakkan semua ular
+  for (const id in gameState.players) {
+    const p = gameState.players[id];
+    if (!p.alive) continue;
+
+    const head = { ...p.snake[0] };
+    head.x += p.dir.x * SPEED;
+    head.y += p.dir.y * SPEED;
+
+    // Wrap
+    if (head.x < 0) head.x += WORLD_W;
+    if (head.x > WORLD_W) head.x -= WORLD_W;
+    if (head.y < 0) head.y += WORLD_H;
+    if (head.y > WORLD_H) head.y -= WORLD_H;
+
+    p.snake.unshift(head);
+
+    // Makan buah
+    let ate = false;
+    for (let i = gameState.foods.length - 1; i >= 0; i--) {
+      const f = gameState.foods[i];
+      if (Math.hypot(f.x - head.x, f.y - head.y) < 20) {
+        p.score += f.points;
+        for (let g = 0; g < f.points; g++) {
+          p.snake.push({ ...p.snake[p.snake.length-1] });
+        }
+        gameState.foods.splice(i, 1);
+        gameState.foods.push(makeFood());
+        ate = true;
+        break;
+      }
+    }
+    if (!ate) p.snake.pop();
+  }
+
+  // Tabrakan
+  for (const id1 in gameState.players) {
+    const p1 = gameState.players[id1];
+    if (!p1.alive) continue;
+    const head = p1.snake[0];
+
+    for (const id2 in gameState.players) {
+      if (id1 === id2) continue;
+      const p2 = gameState.players[id2];
+      if (!p2.alive) continue;
+
+      for (let i = 0; i < p2.snake.length; i++) {
+        const s = p2.snake[i];
+        if (Math.hypot(s.x - head.x, s.y - head.y) < 15) {
+          p1.alive = false;
+          // Drop buah
+          const drops = Math.min(p1.snake.length, 8);
+          for (let k = 0; k < drops; k++) {
+            const f = randFruit();
+            const seg = p1.snake[k * 3] || head;
+            gameState.foods.push({
+              id: Math.random().toString(36).slice(2),
+              x: seg.x, y: seg.y, ...f,
+            });
+          }
+          break;
+        }
+      }
+      if (!p1.alive) break;
+    }
+  }
+
+  // Broadcast state
+  broadcast({ type:'state', state: gameState });
+
+  // Host render lokal juga
+  onStateUpdate();
+}
+
+function startHostGame() {
+  initHostGame();
+  hostLoopTimer = setInterval(hostGameLoop, TICK);
+  broadcast({ type:'start' });
+  // Host juga masuk gameplay
+  document.getElementById('menu').style.display = 'none';
+  document.getElementById('hud').style.display = 'block';
+  document.getElementById('leaderboard').style.display = 'block';
+  document.getElementById('roomIndicator').style.display = 'block';
+  document.getElementById('roomCodeSmall').textContent = roomCode;
+  showControls();
+  joined = true;
+}
+
+// ============================================================
+// RENDER
+// ============================================================
+const canvas = document.getElementById('game');
+const ctx = canvas.getContext('2d');
+let W = canvas.width = window.innerWidth;
+let H = canvas.height = window.innerHeight;
+let camera = { x: 0, y: 0 };
+let joined = false;
+let isDead = false;
+
+window.addEventListener('resize', () => {
+  W = canvas.width = window.innerWidth;
+  H = canvas.height = window.innerHeight;
+});
+
+function onStateUpdate() {
+  if (!joined) return;
+
+  const me = gameState.players[myPeerId];
+  if (me) {
+    document.getElementById('hudScore').textContent = me.score;
+    document.getElementById('hudPlayers').textContent = Object.keys(gameState.players).length;
+
+    if (!me.alive && !isDead) {
+      isDead = true;
+      document.getElementById('finalScore').textContent = me.score;
+      document.getElementById('dead').style.display = 'flex';
+    }
+  }
+
+  // Leaderboard
+  const sorted = Object.entries(gameState.players)
+    .map(([id, p]) => ({ id, ...p }))
+    .sort((a,b) => b.score - a.score)
+    .slice(0, 5);
+  document.getElementById('lbList').innerHTML = sorted
+    .map((p,i) => `<div class="lb-row"><span>${i+1}. ${p.name}</span><span style="color:${p.color}">${p.score}</span></div>`)
+    .join('');
+}
+
+function drawGrid() {
+  ctx.strokeStyle = 'rgba(255,255,255,0.03)';
+  ctx.lineWidth = 1;
+  const gridSize = 50;
+  const startX = -(camera.x % gridSize);
+  const startY = -(camera.y % gridSize);
+  for (let x = startX; x < W; x += gridSize) {
+    ctx.beginPath(); ctx.moveTo(x,0); ctx.lineTo(x,H); ctx.stroke();
+  }
+  for (let y = startY; y < H; y += gridSize) {
+    ctx.beginPath(); ctx.moveTo(0,y); ctx.lineTo(W,y); ctx.stroke();
+  }
+}
+
+function render() {
+  ctx.fillStyle = '#0a0e17';
+  ctx.fillRect(0,0,W,H);
+
+  if (!joined || !gameState.running) {
+    requestAnimationFrame(render);
+    return;
+  }
+
+  const me = gameState.players[myPeerId];
+  if (me && me.alive) {
+    const head = me.snake[0];
+    camera.x = head.x - W/2;
+    camera.y = head.y - H/2;
+  }
+
+  drawGrid();
+
+  // Border world
+  ctx.strokeStyle = 'rgba(0,195,255,0.3)';
+  ctx.lineWidth = 3;
+  ctx.strokeRect(-camera.x, -camera.y, WORLD_W, WORLD_H);
+
+  // Buah
+  for (const f of gameState.foods) {
+    const x = f.x - camera.x;
+    const y = f.y - camera.y;
+    if (x < -30 || x > W+30 || y < -30 || y > H+30) continue;
+    ctx.save();
+    ctx.shadowColor = f.color; ctx.shadowBlur = 15;
+    ctx.beginPath(); ctx.arc(x,y,f.size,0,Math.PI*2);
+    ctx.fillStyle = f.color; ctx.fill();
+    ctx.restore();
+    ctx.font = `${f.size*2}px serif`;
+    ctx.textAlign = 'center'; ctx.textBaseline = 'middle';
+    ctx.fillText(f.emoji, x, y);
+  }
+
+  // Ular
+  for (const id in gameState.players) {
+    const p = gameState.players[id];
+    if (!p.alive) continue;
+
+    for (let i = p.snake.length - 1; i >= 0; i--) {
+      const seg = p.snake[i];
+      const x = seg.x - camera.x;
+      const y = seg.y - camera.y;
+      if (x < -30 || x > W+30 || y < -30 || y > H+30) continue;
+
+      const r = i === 0 ? 16 : 14 - Math.min(4, i * 0.1);
+      ctx.beginPath(); ctx.arc(x,y,r,0,Math.PI*2);
+      ctx.fillStyle = i === 0 ? p.color : p.color + 'cc';
+      ctx.fill();
+      if (i === 0) {
+        ctx.strokeStyle = '#fff'; ctx.lineWidth = 2; ctx.stroke();
+      }
+    }
+
+    // Nama
+    const head = p.snake[0];
+    if (head) {
+      ctx.fillStyle = '#fff';
+      ctx.font = 'bold 13px sans-serif';
+      ctx.textAlign = 'center';
+      ctx.fillText(p.name, head.x - camera.x, head.y - camera.y - 25);
+    }
+  }
+
+  requestAnimationFrame(render);
+}
+render();
+
+// ============================================================
+// CONTROLS
+// ============================================================
+function showControls() {
+  // Show controls only on touch devices
+  if ('ontouchstart' in window || navigator.maxTouchPoints > 0) {
+    document.getElementById('controls').style.display = 'grid';
+  }
+}
+
+function sendDir(x, y) {
+  if (!joined) return;
+  const me = gameState.players[myPeerId];
+ 

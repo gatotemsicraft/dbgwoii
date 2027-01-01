@@ -1,0 +1,989 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>ZIP Gallery</title>
+<style>
+  :root {
+    --bg: #0a0a0a; --surface: #141414; --surface-2: #1c1c1c;
+    --text: #e8e8e8; --muted: #7a7a7a;
+    --border: #262626; --border-strong: #3a3a3a; --white: #f5f5f5;
+  }
+  * { box-sizing: border-box; margin: 0; padding: 0;
+      font-family: ui-sans-serif, system-ui, -apple-system, "Segoe UI", sans-serif; }
+  body {
+    background: var(--bg); color: var(--text);
+    padding: 24px 20px 80px; min-height: 100vh;
+    -webkit-font-smoothing: antialiased;
+  }
+  .wrap { max-width: 1400px; margin: 0 auto; display: flex; flex-direction: column; gap: 18px; }
+
+  header { display: flex; flex-direction: column; gap: 6px; }
+  header h1 { font-size: 1.4rem; font-weight: 600; letter-spacing: -0.02em; color: var(--white); }
+  header p { font-size: 0.88rem; color: var(--muted); line-height: 1.5; }
+
+  .panel {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 14px; padding: 20px;
+    display: flex; flex-direction: column; gap: 16px;
+  }
+  .panel-title {
+    font-size: 0.72rem; font-weight: 600; letter-spacing: 0.12em;
+    text-transform: uppercase; color: var(--muted);
+    display: flex; align-items: center; justify-content: space-between;
+  }
+  .panel-title .cpu-info { font-size: 0.68rem; letter-spacing: 0; text-transform: none; color: #555; }
+
+  .dropzone {
+    border: 1px dashed var(--border-strong); border-radius: 12px;
+    padding: 28px 20px; text-align: center; background: var(--surface-2);
+    display: flex; flex-direction: column; gap: 14px; align-items: center;
+    transition: border-color .15s, background .15s;
+  }
+  .dropzone.drag { border-color: var(--white); background: #222; }
+  #fileLabel { font-size: 0.88rem; color: var(--muted); }
+  #fileLabel.has-file { color: var(--text); }
+
+  .row { display: flex; flex-wrap: wrap; gap: 10px; width: 100%; }
+
+  button, .btn {
+    appearance: none; border: 1px solid var(--border-strong); background: var(--surface-2);
+    color: var(--text); padding: 10px 18px; border-radius: 8px;
+    font-size: 0.87rem; font-weight: 500; cursor: pointer; text-decoration: none;
+    display: inline-flex; align-items: center; justify-content: center; gap: 6px;
+    transition: background .15s, border-color .15s, color .15s;
+  }
+  button:hover, .btn:hover { background: #242424; border-color: #4a4a4a; }
+  button:active, .btn:active { background: #1a1a1a; }
+  button.primary { background: var(--white); color: #0a0a0a; border-color: var(--white); font-weight: 600; }
+  button.primary:hover { background: #d8d8d8; border-color: #d8d8d8; }
+  button:disabled { opacity: 0.35; cursor: not-allowed; }
+
+  input[type="text"], select {
+    flex: 1; min-width: 180px; padding: 10px 14px; border-radius: 8px;
+    border: 1px solid var(--border-strong); background: var(--surface-2); color: var(--text);
+    outline: none; font-size: 0.9rem; transition: border-color .15s;
+  }
+  input[type="text"]::placeholder { color: var(--muted); }
+  input[type="text"]:focus, select:focus { border-color: var(--white); }
+  select { cursor: pointer; flex: 0 1 auto; }
+
+  #zipInput { position: fixed; left: -9999px; width: 1px; height: 1px; opacity: 0; }
+
+  .status-row { display: flex; align-items: center; gap: 8px; font-size: 0.8rem; color: var(--muted); }
+  .status-row.err { color: #ff8080; }
+  .dot { width: 6px; height: 6px; border-radius: 50%; background: #4ade80; flex: 0 0 auto; }
+  .status-row.err .dot { background: #ff8080; }
+
+  .progress { width: 100%; height: 3px; background: var(--surface-2); border-radius: 999px; overflow: hidden; display: none; }
+  .progress.active { display: block; }
+  .progress > div { height: 100%; width: 0%; background: var(--white); transition: width 0.12s linear; }
+
+  .toolbar { display: flex; flex-wrap: wrap; gap: 10px; align-items: center; }
+  .count-chip {
+    font-size: 0.76rem; color: var(--muted);
+    padding: 8px 13px; border-radius: 999px;
+    background: var(--surface-2); border: 1px solid var(--border);
+    white-space: nowrap;
+  }
+
+  .tabs {
+    display: flex; gap: 4px;
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 12px; padding: 6px;
+    position: sticky; top: 8px; z-index: 50;
+  }
+  .tab {
+    flex: 1; padding: 11px 16px; border-radius: 8px;
+    border: none; background: transparent; color: var(--muted);
+    font-size: 0.88rem; font-weight: 600; cursor: pointer;
+    display: inline-flex; align-items: center; justify-content: center; gap: 8px;
+    transition: background .15s, color .15s;
+  }
+  .tab:hover { background: var(--surface-2); color: var(--text); }
+  .tab.active { background: var(--white); color: #0a0a0a; }
+  .tab .tab-count {
+    font-size: 0.72rem; font-weight: 600;
+    padding: 2px 7px; border-radius: 999px;
+    background: rgba(255,255,255,0.12); color: inherit;
+  }
+  .tab.active .tab-count { background: rgba(0,0,0,0.15); }
+
+  .tab-view { display: none; flex-direction: column; gap: 18px; }
+  .tab-view.active { display: flex; }
+
+  #gallery {
+    display: grid;
+    grid-template-columns: repeat(var(--cols, 6), minmax(0, 1fr));
+    gap: 6px;
+  }
+  .card {
+    background: var(--surface); border: 1px solid var(--border);
+    border-radius: 6px; overflow: hidden; cursor: pointer;
+    display: flex; flex-direction: column;
+    transition: border-color .15s, transform .1s;
+  }
+  .card:hover { border-color: var(--white); transform: scale(1.02); z-index: 1; }
+  .card:active { transform: scale(1); }
+  .thumb-wrap { aspect-ratio: 1/1; background: #000; overflow: hidden; position: relative; }
+  .thumb { width: 100%; height: 100%; object-fit: cover; display: block; }
+  .meta { padding: 5px 6px; display: flex; flex-direction: column; gap: 1px; }
+  .name { font-size: 0.64rem; font-weight: 500; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .path { display: none; }
+  .info-line { display: none; font-size: 0.58rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+
+  #gallery[data-cols="4"] .name { font-size: 0.74rem; }
+  #gallery[data-cols="4"] .path,
+  #gallery[data-cols="5"] .path { display: block; font-size: 0.62rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  #gallery[data-cols="1"] .info-line,
+  #gallery[data-cols="2"] .info-line,
+  #gallery[data-cols="3"] .info-line,
+  #gallery[data-cols="4"] .info-line { display: block; }
+  #gallery[data-cols="1"] .name, #gallery[data-cols="1"] .path { font-size: 0.85rem; }
+  #gallery[data-cols="2"] .name, #gallery[data-cols="2"] .path { font-size: 0.78rem; }
+
+  .empty {
+    grid-column: 1 / -1; text-align: center; color: var(--muted);
+    padding: 48px 16px; font-size: 0.88rem;
+    border: 1px dashed var(--border); border-radius: 12px;
+    background: var(--surface);
+  }
+
+  #audioList { display: flex; flex-direction: column; gap: 8px; }
+  .audio-item {
+    background: var(--surface-2); border: 1px solid var(--border);
+    border-radius: 10px; padding: 12px 16px;
+    display: flex; align-items: center; gap: 14px;
+    transition: border-color .15s;
+  }
+  .audio-item:hover { border-color: var(--border-strong); }
+  .audio-item .a-name {
+    flex: 1; min-width: 0;
+    font-size: 0.85rem; font-weight: 500;
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  }
+  .audio-item .a-meta {
+    font-size: 0.68rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 200px;
+    flex: 0 0 auto;
+  }
+  .audio-item .a-path {
+    font-size: 0.68rem; color: var(--muted);
+    white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+    max-width: 200px;
+    flex: 0 0 auto;
+  }
+  @media (max-width: 900px) { .audio-item .a-path { display: none; } }
+  @media (max-width: 640px) { .audio-item .a-meta { display: none; } }
+  .audio-item audio { height: 34px; flex: 0 0 auto; max-width: 280px; accent-color: var(--white); }
+  @media (max-width: 720px) {
+    .audio-item { flex-wrap: wrap; }
+    .audio-item audio { width: 100%; max-width: 100%; }
+  }
+
+  #modal {
+    display: none; position: fixed; inset: 0; z-index: 999;
+    background: rgba(0,0,0,0.95); padding: 16px;
+    flex-direction: column; gap: 12px; justify-content: space-between;
+  }
+  #modal.active { display: flex; }
+  .modal-top { display: flex; justify-content: space-between; align-items: center; gap: 10px; }
+  .modal-title { font-size: 0.78rem; color: var(--muted); word-break: break-all; }
+  .modal-body { flex: 1; display: flex; align-items: center; justify-content: center; min-height: 0; }
+  .modal-body img { max-width: 100%; max-height: 100%; object-fit: contain; border-radius: 8px; }
+  .modal-actions { display: flex; gap: 8px; justify-content: center; flex-wrap: wrap; }
+  .modal-info { font-size: 0.72rem; color: var(--muted); text-align: center; }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header>
+    <h1>ZIP Gallery</h1>
+    <p>Ekstrak file .zip di browser. Foto masuk galeri dengan grid multi-kolom, audio masuk player terpisah.</p>
+  </header>
+
+  <section class="panel">
+    <div class="panel-title">
+      <span>Sumber ZIP</span>
+      <span class="cpu-info" id="cpuInfo"></span>
+    </div>
+
+    <div id="dropzone" class="dropzone">
+      <div id="fileLabel">Belum ada file ZIP dipilih</div>
+      <div class="row" style="justify-content:center;">
+        <button type="button" class="primary" id="pickBtn">Pilih File ZIP</button>
+        <button type="button" id="clearBtn" disabled>Bersihkan</button>
+      </div>
+      <input type="file" id="zipInput">
+    </div>
+
+    <div class="progress" id="progressBar"><div id="progressFill"></div></div>
+    <div class="status-row" id="statusEl"><span class="dot"></span><span id="statusText">Memuat JSZip...</span></div>
+  </section>
+
+  <div class="tabs" role="tablist">
+    <button class="tab active" role="tab" data-tab="images" id="tabImages">
+      Gambar <span class="tab-count" id="tabCountImages">0</span>
+    </button>
+    <button class="tab" role="tab" data-tab="audio" id="tabAudio">
+      Audio <span class="tab-count" id="tabCountAudio">0</span>
+    </button>
+  </div>
+
+  <div class="tab-view active" id="viewImages" role="tabpanel">
+    <section class="panel">
+      <div class="toolbar">
+        <input type="text" id="searchInput" placeholder="Cari nama file / folder...">
+        <select id="sortSelect">
+          <option value="name-asc">Nama A → Z</option>
+          <option value="name-desc">Nama Z → A</option>
+          <option value="path-asc">Path / Folder</option>
+          <option value="size-desc">Ukuran terbesar → terkecil (MB)</option>
+          <option value="size-asc">Ukuran terkecil → terbesar (MB)</option>
+          <option value="res-desc">Resolusi terbesar → terkecil (px)</option>
+          <option value="res-asc">Resolusi terkecil → terbesar (px)</option>
+        </select>
+        <select id="colSelect" title="Jumlah kolom">
+          <option value="1">1 kolom</option>
+          <option value="2">2 kolom</option>
+          <option value="3">3 kolom</option>
+          <option value="4">4 kolom</option>
+          <option value="5">5 kolom</option>
+          <option value="6" selected>6 kolom</option>
+          <option value="7">7 kolom</option>
+          <option value="8">8 kolom</option>
+        </select>
+        <span class="count-chip" id="countChip">0 gambar</span>
+      </div>
+    </section>
+
+    <section id="gallery" data-cols="6">
+      <div class="empty">Belum ada gambar. Pilih file ZIP dulu.</div>
+    </section>
+  </div>
+
+  <div class="tab-view" id="viewAudio" role="tabpanel">
+    <section class="panel">
+      <div class="toolbar">
+        <input type="text" id="audioSearchInput" placeholder="Cari audio...">
+        <select id="audioSortSelect">
+          <option value="name-asc">Nama A → Z</option>
+          <option value="name-desc">Nama Z → A</option>
+          <option value="path-asc">Path / Folder</option>
+          <option value="size-desc">Ukuran terbesar → terkecil (MB)</option>
+          <option value="size-asc">Ukuran terkecil → terbesar (MB)</option>
+          <option value="dur-desc">Durasi terbesar → terkecil</option>
+          <option value="dur-asc">Durasi terkecil → terbesar</option>
+        </select>
+        <span class="count-chip" id="audioChip">0 audio</span>
+      </div>
+    </section>
+    <div id="audioList">
+      <div class="empty" id="audioEmpty">Belum ada audio. Pilih file ZIP yang berisi mp3/wav/ogg.</div>
+    </div>
+  </div>
+
+</div>
+
+<div id="modal" role="dialog" aria-modal="true">
+  <div class="modal-top">
+    <div class="modal-title" id="modalTitle"></div>
+    <button type="button" id="closeBtn">Tutup</button>
+  </div>
+  <div class="modal-body">
+    <img id="modalImg" src="" alt="">
+  </div>
+  <div class="modal-info" id="modalInfo"></div>
+  <div class="modal-actions">
+    <button type="button" id="prevBtn">← Prev</button>
+    <a class="btn primary" id="downloadLink" download>Download</a>
+    <button type="button" id="nextBtn">Next →</button>
+  </div>
+</div>
+
+<script>
+  const CDN_URLS = [
+    'https://cdnjs.cloudflare.com/ajax/libs/jszip/3.10.1/jszip.min.js',
+    'https://cdn.jsdelivr.net/npm/jszip@3.10.1/dist/jszip.min.js',
+    'https://unpkg.com/jszip@3.10.1/dist/jszip.min.js'
+  ];
+
+  const $ = id => document.getElementById(id);
+  const zipInput = $('zipInput'), pickBtn = $('pickBtn'), clearBtn = $('clearBtn');
+  const dropzone = $('dropzone'), fileLabel = $('fileLabel');
+  const searchInput = $('searchInput'), sortSelect = $('sortSelect');
+  const colSelect = $('colSelect');
+  const audioSearchInput = $('audioSearchInput'), audioSortSelect = $('audioSortSelect');
+  const progressBar = $('progressBar'), progressFill = $('progressFill');
+  const statusEl = $('statusEl'), statusText = $('statusText');
+  const gallery = $('gallery'), countChip = $('countChip');
+  const audioList = $('audioList'), audioChip = $('audioChip');
+  const cpuInfo = $('cpuInfo');
+  const modal = $('modal'), modalTitle = $('modalTitle'), modalImg = $('modalImg');
+  const modalInfo = $('modalInfo');
+  const downloadLink = $('downloadLink'), closeBtn = $('closeBtn');
+  const prevBtn = $('prevBtn'), nextBtn = $('nextBtn');
+  const tabImages = $('tabImages'), tabAudio = $('tabAudio');
+  const viewImages = $('viewImages'), viewAudio = $('viewAudio');
+  const tabCountImages = $('tabCountImages'), tabCountAudio = $('tabCountAudio');
+
+  const IMG_EXT = /\.(jpe?g|png|gif|webp|bmp|svg|avif)$/i;
+  const AUD_EXT = /\.(mp3|wav|ogg|oga|m4a|aac|flac|opus|weba)$/i;
+
+  let items = [];
+  let audios = [];
+  let filtered = [];
+  let filteredAudio = [];
+  let currentIndex = -1;
+  let jszipReady = false;
+  let extracting = false;
+
+  let cardEls = [];
+  let audioEls = [];
+
+  const CORES = Math.max(1, Math.min(navigator.hardwareConcurrency || 4, 8));
+  cpuInfo.textContent = `${CORES} core`;
+
+  function setStatus(msg, isErr = false) {
+    statusText.textContent = msg;
+    statusEl.classList.toggle('err', isErr);
+  }
+
+  function loadScript(src) {
+    return new Promise((resolve, reject) => {
+      const s = document.createElement('script');
+      s.src = src;
+      s.onload = () => resolve(true);
+      s.onerror = () => reject(new Error('Gagal load ' + src));
+      document.head.appendChild(s);
+    });
+  }
+
+  async function initJSZip() {
+    for (const url of CDN_URLS) {
+      try {
+        await loadScript(url);
+        if (window.JSZip) {
+          jszipReady = true;
+          setStatus('Siap. Pilih file ZIP untuk memuat.');
+          return;
+        }
+      } catch (_) {}
+    }
+    setStatus('Gagal memuat JSZip. Cek koneksi internet.', true);
+  }
+
+  function cleanup() {
+    items.forEach(it => URL.revokeObjectURL(it.url));
+    audios.forEach(a => URL.revokeObjectURL(a.url));
+    items = []; audios = []; filtered = []; filteredAudio = [];
+    cardEls = []; audioEls = [];
+    currentIndex = -1;
+    extracting = false;
+    gallery.innerHTML = '<div class="empty">Belum ada gambar. Pilih file ZIP dulu.</div>';
+    audioList.innerHTML = '<div class="empty" id="audioEmpty">Belum ada audio. Pilih file ZIP yang berisi mp3/wav/ogg.</div>';
+    searchInput.value = '';
+    audioSearchInput.value = '';
+    clearBtn.disabled = true;
+    fileLabel.textContent = 'Belum ada file ZIP dipilih';
+    fileLabel.classList.remove('has-file');
+    progressBar.classList.remove('active');
+    progressFill.style.width = '0%';
+    countChip.textContent = '0 gambar';
+    audioChip.textContent = '0 audio';
+    tabCountImages.textContent = '0';
+    tabCountAudio.textContent = '0';
+  }
+
+  function getMime(filename, isAudio) {
+    const ext = filename.split('.').pop().toLowerCase();
+    const img = {
+      jpg: 'image/jpeg', jpeg: 'image/jpeg', png: 'image/png',
+      gif: 'image/gif', webp: 'image/webp', bmp: 'image/bmp',
+      svg: 'image/svg+xml', avif: 'image/avif'
+    };
+    const aud = {
+      mp3: 'audio/mpeg', wav: 'audio/wav', ogg: 'audio/ogg',
+      oga: 'audio/ogg', m4a: 'audio/mp4', aac: 'audio/aac',
+      flac: 'audio/flac', opus: 'audio/opus', weba: 'audio/webm'
+    };
+    return (isAudio ? aud : img)[ext] || 'application/octet-stream';
+  }
+
+  function readFileBuffer(file) {
+    if (file.arrayBuffer) {
+      return file.arrayBuffer().catch(() => readViaFileReader(file));
+    }
+    return readViaFileReader(file);
+  }
+
+  function readViaFileReader(file) {
+    return new Promise((resolve, reject) => {
+      const reader = new FileReader();
+      reader.onload = () => resolve(reader.result);
+      reader.onerror = () => reject(reader.error || new Error('FileReader gagal'));
+      reader.readAsArrayBuffer(file);
+    });
+  }
+
+  function formatBytes(bytes) {
+    if (bytes >= 1048576) return (bytes / 1048576).toFixed(2) + ' MB';
+    if (bytes >= 1024) return (bytes / 1024).toFixed(1) + ' KB';
+    return bytes + ' B';
+  }
+
+  function formatDuration(sec) {
+    if (!sec || !isFinite(sec)) return '';
+    const m = Math.floor(sec / 60);
+    const s = Math.floor(sec % 60);
+    return `${m}:${String(s).padStart(2, '0')}`;
+  }
+
+  // Ambil resolusi image via load image (async, background)
+  function loadImageMeta(item) {
+    return new Promise(resolve => {
+      const img = new Image();
+      img.onload = () => {
+        item.width = img.naturalWidth;
+        item.height = img.naturalHeight;
+        resolve();
+      };
+      img.onerror = () => {
+        item.width = 0; item.height = 0;
+        resolve();
+      };
+      img.src = item.url;
+    });
+  }
+
+  // Ambil durasi audio via audio element
+  function loadAudioMeta(item) {
+    return new Promise(resolve => {
+      const au = document.createElement('audio');
+      au.preload = 'metadata';
+      au.onloadedmetadata = () => {
+        item.duration = au.duration || 0;
+        resolve();
+      };
+      au.onerror = () => { item.duration = 0; resolve(); };
+      au.src = item.url;
+    });
+  }
+
+  // Buat card DOM untuk 1 item gambar
+  function makeImageCard(it, idx) {
+    const card = document.createElement('div');
+    card.className = 'card';
+    card.dataset.idx = idx;
+    card.innerHTML = `
+      <div class="thumb-wrap">
+        <img class="thumb" src="${it.url}" alt="" decoding="async">
+      </div>
+      <div class="meta">
+        <div class="name" title="${escapeHtml(it.shortName)}">${escapeHtml(it.shortName)}</div>
+        <div class="path" title="${escapeHtml(it.fullPath)}">${escapeHtml(it.fullPath)}</div>
+        <div class="info-line">${formatBytes(it.size)}</div>
+      </div>`;
+    return card;
+  }
+
+  function makeAudioEl(a, idx) {
+    const el = document.createElement('div');
+    el.className = 'audio-item';
+    el.dataset.idx = idx;
+    el.innerHTML = `
+      <div class="a-name" title="${escapeHtml(a.shortName)}">${escapeHtml(a.shortName)}</div>
+      <div class="a-meta"></div>
+      <div class="a-path" title="${escapeHtml(a.fullPath)}">${escapeHtml(a.fullPath)}</div>
+      <audio controls preload="metadata" src="${a.url}"></audio>`;
+    return el;
+  }
+
+  async function handleZipFile(file) {
+    if (!file) return;
+    if (!jszipReady) { setStatus('JSZip belum siap. Tunggu sebentar.', true); return; }
+
+    fileLabel.textContent = `${file.name} (${(file.size / (1024 * 1024)).toFixed(2)} MB)`;
+    fileLabel.classList.add('has-file');
+    setStatus('Membaca file ZIP...');
+    progressBar.classList.add('active');
+    progressFill.style.width = '0%';
+
+    let buf;
+    try {
+      buf = await readFileBuffer(file);
+    } catch (err) {
+      console.error('readFileBuffer error:', err);
+      setStatus('Gagal membaca file dari disk. Coba file lain atau refresh halaman.', true);
+      progressBar.classList.remove('active');
+      return;
+    }
+
+    if (!buf || buf.byteLength === 0) {
+      setStatus('File kosong atau tidak bisa dibaca.', true);
+      progressBar.classList.remove('active');
+      return;
+    }
+
+    cleanup();
+    extracting = true;
+    fileLabel.textContent = `${file.name} (${(buf.byteLength / (1024 * 1024)).toFixed(2)} MB)`;
+    fileLabel.classList.add('has-file');
+    progressBar.classList.add('active');
+    progressFill.style.width = '0%';
+    setStatus('Membaca struktur ZIP...');
+
+    try {
+      const zip = await window.JSZip.loadAsync(buf);
+
+      const imgNames = [];
+      const audNames = [];
+      for (const name of Object.keys(zip.files)) {
+        const entry = zip.files[name];
+        if (entry.dir || name.startsWith('__MACOSX/')) continue;
+        if (IMG_EXT.test(name)) imgNames.push(name);
+        else if (AUD_EXT.test(name)) audNames.push(name);
+      }
+
+      const totalCount = imgNames.length + audNames.length;
+      if (!totalCount) {
+        setStatus('Tidak ada gambar atau audio di dalam ZIP ini.', true);
+        progressBar.classList.remove('active');
+        extracting = false;
+        return;
+      }
+
+      setStatus(`Mengekstrak ${totalCount} file (${imgNames.length} gambar, ${audNames.length} audio)...`);
+
+      // Kosongkan gallery & audio list untuk mulai live append
+      gallery.innerHTML = '';
+      audioList.innerHTML = '';
+
+      let done = 0;
+      const total = totalCount;
+      function tick() {
+        done++;
+        const pct = Math.round((done / total) * 100);
+        progressFill.style.width = pct + '%';
+        if (done % Math.max(1, Math.floor(total / 30)) === 0 || done === total) {
+          setStatus(`Mengekstrak ${done} / ${total} file...`);
+        }
+      }
+
+      // === LIVE APPEND: card muncul begitu entry selesai diekstrak ===
+      // Tidak tunggu Promise.all selesai. Tiap task langsung append ke DOM.
+
+      const imgTasks = imgNames.map(async (fullPath) => {
+        try {
+          const blob = await zip.files[fullPath].async('blob');
+          const typed = blob.type ? blob : new Blob([blob], { type: getMime(fullPath, false) });
+          const url = URL.createObjectURL(typed);
+          const idx = items.length;
+          const item = {
+            fullPath,
+            shortName: fullPath.split('/').pop(),
+            url,
+            size: typed.size,
+            width: 0,
+            height: 0
+          };
+          items.push(item);
+          const card = makeImageCard(item, idx);
+          cardEls[idx] = card;
+          // Append langsung ke gallery (live, muncul saat ekstraksi)
+          // Kalau gallery masih ada empty placeholder, hapus
+          const emptyEl = gallery.querySelector('.empty');
+          if (emptyEl) emptyEl.remove();
+          gallery.appendChild(card);
+          tick();
+          updateLiveCounters();
+          return item;
+        } catch (err) {
+          console.warn('Skip entry gagal (image):', fullPath, err);
+          tick();
+          return null;
+        }
+      });
+
+      const audTasks = audNames.map(async (fullPath) => {
+        try {
+          const blob = await zip.files[fullPath].async('blob');
+          const typed = blob.type ? blob : new Blob([blob], { type: getMime(fullPath, true) });
+          const url = URL.createObjectURL(typed);
+          const idx = audios.length;
+          const item = {
+            fullPath,
+            shortName: fullPath.split('/').pop(),
+            url,
+            size: typed.size,
+            duration: 0
+          };
+          audios.push(item);
+          const el = makeAudioEl(item, idx);
+          audioEls[idx] = el;
+          const emptyEl = audioList.querySelector('.empty');
+          if (emptyEl) emptyEl.remove();
+          audioList.appendChild(el);
+          tick();
+          updateLiveCounters();
+          return item;
+        } catch (err) {
+          console.warn('Skip entry gagal (audio):', fullPath, err);
+          tick();
+          return null;
+        }
+      });
+
+      await Promise.all([Promise.all(imgTasks), Promise.all(audTasks)]);
+
+      items = items.filter(Boolean);
+      audios = audios.filter(Boolean);
+
+      if (!items.length && !audios.length) {
+        setStatus('Semua entry gagal diekstrak. ZIP mungkin rusak atau terpassword.', true);
+        progressBar.classList.remove('active');
+        extracting = false;
+        return;
+      }
+
+      clearBtn.disabled = false;
+
+      // Bind click delegation (sekali saja)
+      if (!gallery.dataset.bound) {
+        gallery.dataset.bound = '1';
+        gallery.addEventListener('click', e => {
+          const card = e.target.closest('.card');
+          if (!card) return;
+          const idx = Number(card.dataset.idx);
+          if (!Number.isNaN(idx)) openModalByIdx(idx);
+        });
+      }
+
+      // Setelah ekstraksi selesai, apply sort default + filter
+      applyFilterAndSort();
+      applyAudioFilterAndSort();
+
+      // === BACKGROUND: ambil resolusi image & durasi audio ===
+      setStatus('Membaca metadata gambar & audio...');
+      extracting = false;
+
+      // Image meta: 20 paralel
+      runPool(items, loadImageMeta, 20).then(() => {
+        // Update info-line di card
+        for (let i = 0; i < items.length; i++) {
+          const it = items[i];
+          const card = cardEls[i];
+          if (!card) continue;
+          const info = card.querySelector('.info-line');
+          if (info) {
+            const parts = [formatBytes(it.size)];
+            if (it.width && it.height) parts.push(`${it.width}×${it.height}`);
+            info.textContent = parts.join(' · ');
+          }
+        }
+        // Re-apply sort kalau user milih sort resolusi
+        const mode = sortSelect.value;
+        if (mode === 'res-desc' || mode === 'res-asc') {
+          applyFilterAndSort();
+        }
+        setStatus(`Selesai. ${items.length} gambar, ${audios.length} audio.`);
+      });
+
+      // Audio meta: 10 paralel
+      runPool(audios, loadAudioMeta, 10).then(() => {
+        for (let i = 0; i < audios.length; i++) {
+          const a = audios[i];
+          const el = audioEls[i];
+          if (!el) continue;
+          const meta = el.querySelector('.a-meta');
+          if (meta) {
+            const parts = [formatBytes(a.size)];
+            if (a.duration) parts.push(formatDuration(a.duration));
+            meta.textContent = parts.join(' · ');
+          }
+        }
+        const mode = audioSortSelect.value;
+        if (mode === 'dur-desc' || mode === 'dur-asc') {
+          applyAudioFilterAndSort();
+        }
+      });
+
+    } catch (err) {
+      console.error('handleZipFile error:', err);
+      extracting = false;
+      const msg = String(err && err.message || err);
+      if (/password|encrypted/i.test(msg)) {
+        setStatus('ZIP terpassword. Hapus password dulu lalu coba lagi.', true);
+      } else if (/corrupt|invalid|signature|not a zip/i.test(msg)) {
+        setStatus('ZIP rusak atau bukan file ZIP valid.', true);
+      } else {
+        setStatus('Gagal membaca ZIP: ' + msg, true);
+      }
+    } finally {
+      progressBar.classList.remove('active');
+    }
+  }
+
+  // Pool paralel: jalankan task dengan batas maxConcurrent
+  function runPool(arr, fn, maxConcurrent) {
+    return new Promise(resolve => {
+      let idx = 0;
+      let running = 0;
+      let finished = 0;
+      const total = arr.length;
+      if (total === 0) { resolve(); return; }
+
+      function next() {
+        while (running < maxConcurrent && idx < total) {
+          const i = idx++;
+          running++;
+          Promise.resolve(fn(arr[i], i)).then(() => {
+            running--;
+            finished++;
+            if (finished === total) resolve();
+            else next();
+          }).catch(() => {
+            running--;
+            finished++;
+            if (finished === total) resolve();
+            else next();
+          });
+        }
+      }
+      next();
+    });
+  }
+
+  function updateLiveCounters() {
+    tabCountImages.textContent = items.length;
+    tabCountAudio.textContent = audios.length;
+    countChip.textContent = `${items.length} gambar`;
+    audioChip.textContent = `${audios.length} audio`;
+  }
+
+  function applyFilterAndSort() {
+    if (!items.length) {
+      gallery.innerHTML = '<div class="empty">Belum ada gambar. Pilih file ZIP dulu.</div>';
+      countChip.textContent = '0 gambar';
+      return;
+    }
+    const q = searchInput.value.trim().toLowerCase();
+    const mode = sortSelect.value;
+
+    const pass = [];
+    if (!q) {
+      for (let i = 0; i < items.length; i++) pass.push(i);
+    } else {
+      for (let i = 0; i < items.length; i++) {
+        if (items[i].fullPath.toLowerCase().includes(q)) pass.push(i);
+      }
+    }
+
+    pass.sort((ia, ib) => {
+      const a = items[ia], b = items[ib];
+      if (mode === 'name-asc') return a.shortName.localeCompare(b.shortName, undefined, { numeric: true });
+      if (mode === 'name-desc') return b.shortName.localeCompare(a.shortName, undefined, { numeric: true });
+      if (mode === 'size-desc') return (b.size || 0) - (a.size || 0);
+      if (mode === 'size-asc') return (a.size || 0) - (b.size || 0);
+      if (mode === 'res-desc') return ((b.width || 0) * (b.height || 0)) - ((a.width || 0) * (a.height || 0));
+      if (mode === 'res-asc') return ((a.width || 0) * (a.height || 0)) - ((b.width || 0) * (b.height || 0));
+      return a.fullPath.localeCompare(b.fullPath, undefined, { numeric: true });
+    });
+
+    filtered = pass;
+    countChip.textContent = `${filtered.length} / ${items.length} gambar`;
+
+    const passSet = new Set(pass);
+    for (let i = 0; i < cardEls.length; i++) {
+      if (!cardEls[i]) continue;
+      if (!passSet.has(i)) cardEls[i].style.display = 'none';
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let k = 0; k < pass.length; k++) {
+      const el = cardEls[pass[k]];
+      if (!el) continue;
+      el.style.display = '';
+      frag.appendChild(el);
+    }
+
+    gallery.innerHTML = '';
+    if (!filtered.length) {
+      gallery.innerHTML = '<div class="empty">Tidak ada gambar yang cocok.</div>';
+    } else {
+      gallery.appendChild(frag);
+    }
+
+    if (!extracting) {
+      setStatus(`Menampilkan ${filtered.length} dari ${items.length} gambar, ${audios.length} audio.`);
+    }
+  }
+
+  function escapeHtml(s) {
+    return String(s).replace(/[&<>"']/g, c => ({
+      '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;'
+    }[c]));
+  }
+
+  function applyAudioFilterAndSort() {
+    if (!audios.length) {
+      audioList.innerHTML = '<div class="empty">Belum ada audio di ZIP ini.</div>';
+      audioChip.textContent = '0 audio';
+      return;
+    }
+
+    const q = audioSearchInput.value.trim().toLowerCase();
+    const mode = audioSortSelect.value;
+
+    const pass = [];
+    if (!q) {
+      for (let i = 0; i < audios.length; i++) pass.push(i);
+    } else {
+      for (let i = 0; i < audios.length; i++) {
+        if (audios[i].fullPath.toLowerCase().includes(q)) pass.push(i);
+      }
+    }
+
+    pass.sort((ia, ib) => {
+      const a = audios[ia], b = audios[ib];
+      if (mode === 'name-asc') return a.shortName.localeCompare(b.shortName, undefined, { numeric: true });
+      if (mode === 'name-desc') return b.shortName.localeCompare(a.shortName, undefined, { numeric: true });
+      if (mode === 'size-desc') return (b.size || 0) - (a.size || 0);
+      if (mode === 'size-asc') return (a.size || 0) - (b.size || 0);
+      if (mode === 'dur-desc') return (b.duration || 0) - (a.duration || 0);
+      if (mode === 'dur-asc') return (a.duration || 0) - (b.duration || 0);
+      return a.fullPath.localeCompare(b.fullPath, undefined, { numeric: true });
+    });
+
+    filteredAudio = pass;
+    audioChip.textContent = `${pass.length} / ${audios.length} audio`;
+
+    const passSet = new Set(pass);
+    for (let i = 0; i < audioEls.length; i++) {
+      if (!audioEls[i]) continue;
+      if (!passSet.has(i)) audioEls[i].style.display = 'none';
+    }
+
+    const frag = document.createDocumentFragment();
+    for (let k = 0; k < pass.length; k++) {
+      const el = audioEls[pass[k]];
+      if (!el) continue;
+      el.style.display = '';
+      frag.appendChild(el);
+    }
+
+    audioList.innerHTML = '';
+    if (!pass.length) {
+      audioList.innerHTML = '<div class="empty">Tidak ada audio yang cocok.</div>';
+    } else {
+      audioList.appendChild(frag);
+    }
+  }
+
+  let searchTimer = null;
+  function scheduleFilter() {
+    if (searchTimer) clearTimeout(searchTimer);
+    if (!extracting) setStatus('Mengetik...');
+    searchTimer = setTimeout(() => {
+      requestAnimationFrame(() => applyFilterAndSort());
+    }, 350);
+  }
+
+  let audioSearchTimer = null;
+  function scheduleAudioFilter() {
+    if (audioSearchTimer) clearTimeout(audioSearchTimer);
+    audioSearchTimer = setTimeout(() => {
+      requestAnimationFrame(() => applyAudioFilterAndSort());
+    }, 350);
+  }
+
+  function applyCols(n) {
+    gallery.dataset.cols = n;
+    gallery.style.setProperty('--cols', n);
+  }
+  applyCols(Number(colSelect.value));
+  colSelect.addEventListener('change', () => applyCols(Number(colSelect.value)));
+
+  function switchTab(name) {
+    const isImages = name === 'images';
+    tabImages.classList.toggle('active', isImages);
+    tabAudio.classList.toggle('active', !isImages);
+    viewImages.classList.toggle('active', isImages);
+    viewAudio.classList.toggle('active', !isImages);
+  }
+  tabImages.addEventListener('click', () => switchTab('images'));
+  tabAudio.addEventListener('click', () => switchTab('audio'));
+
+  function openModalByIdx(idx) {
+    const pos = filtered.indexOf(idx);
+    if (pos < 0) return;
+    currentIndex = pos;
+    const it = items[idx];
+    modalTitle.textContent = `${pos + 1}/${filtered.length} — ${it.fullPath}`;
+    modalImg.src = it.url;
+    downloadLink.href = it.url;
+    downloadLink.download = it.shortName;
+    const parts = [formatBytes(it.size)];
+    if (it.width && it.height) parts.push(`${it.width}×${it.height} px`);
+    modalInfo.textContent = parts.join(' · ');
+    prevBtn.disabled = pos === 0;
+    nextBtn.disabled = pos === filtered.length - 1;
+    modal.classList.add('active');
+  }
+
+  function openModalByPos(pos) {
+    if (pos < 0 || pos >= filtered.length) return;
+    currentIndex = pos;
+    const idx = filtered[pos];
+    const it = items[idx];
+    modalTitle.textContent = `${pos + 1}/${filtered.length} — ${it.fullPath}`;
+    modalImg.src = it.url;
+    downloadLink.href = it.url;
+    downloadLink.download = it.shortName;
+    const parts = [formatBytes(it.size)];
+    if (it.width && it.height) parts.push(`${it.width}×${it.height} px`);
+    modalInfo.textContent = parts.join(' · ');
+    prevBtn.disabled = pos === 0;
+    nextBtn.disabled = pos === filtered.length - 1;
+    modal.classList.add('active');
+  }
+
+  function closeModal() {
+    modal.classList.remove('active');
+    modalImg.src = '';
+  }
+
+  pickBtn.addEventListener('click', () => { zipInput.value = ''; zipInput.click(); });
+  clearBtn.addEventListener('click', () => { cleanup(); setStatus('Bersih.'); });
+  zipInput.addEventListener('change', e => handleZipFile(e.target.files?.[0]));
+  searchInput.addEventListener('input', scheduleFilter);
+  sortSelect.addEventListener('change', scheduleFilter);
+  audioSearchInput.addEventListener('input', scheduleAudioFilter);
+  audioSortSelect.addEventListener('change', scheduleAudioFilter);
+
+  dropzone.addEventListener('dragover', e => { e.preventDefault(); dropzone.classList.add('drag'); });
+  dropzone.addEventListener('dragleave', () => dropzone.classList.remove('drag'));
+  dropzone.addEventListener('drop', e => {
+    e.preventDefault(); dropzone.classList.remove('drag');
+    handleZipFile(e.dataTransfer?.files?.[0]);
+  });
+
+  closeBtn.addEventListener('click', closeModal);
+  prevBtn.addEventListener('click', () => openModalByPos(currentIndex - 1));
+  nextBtn.addEventListener('click', () => openModalByPos(currentIndex + 1));
+  window.addEventListener('keydown', e => {
+    if (!modal.classList.contains('active')) return;
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'ArrowLeft') openModalByPos(currentIndex - 1);
+    if (e.key === 'ArrowRight') openModalByPos(currentIndex + 1);
+  });
+
+  initJSZip();
+</script>
+</body>
+</html>

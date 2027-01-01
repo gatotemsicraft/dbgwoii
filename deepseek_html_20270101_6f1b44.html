@@ -1,0 +1,1892 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>Samurai Snake · 侍の道</title>
+
+<script src="https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js"></script>
+<script>
+  if (typeof Peer === 'undefined') {
+    document.write('<script src="https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js"><\/script>');
+  }
+</script>
+
+<style>
+@import url('https://fonts.googleapis.com/css2?family=Shippori+Mincho:wght@600;700;800;900&family=Noto+Serif+JP:wght@700;900&display=swap');
+
+*{margin:0;padding:0;box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{
+  background:#f3efe6;color:#111;
+  font-family:'Shippori Mincho',serif;
+  overflow:hidden;height:100%;width:100%;
+  user-select:none;-webkit-user-select:none;
+  touch-action:manipulation;
+}
+button{cursor:pointer;outline:none;font-family:inherit;-webkit-appearance:none;appearance:none;border:none;background:none}
+canvas{display:block}
+
+/* BACKGROUND */
+.bg-painting{position:fixed;inset:0;z-index:0;pointer-events:none;background:#f3efe6;overflow:hidden}
+.bg-painting .sun{
+  position:absolute;top:-100px;right:-120px;width:480px;height:480px;border-radius:50%;
+  background:radial-gradient(circle at 42% 42%,#c41e1e 0%,#b01818 28%,#9a1010 50%,#7d0a0a 68%,#5a0606 82%,transparent 86%);
+  opacity:.95;
+}
+.bg-painting .sun::after{
+  content:"";position:absolute;inset:-6px;border-radius:50%;
+  background:
+    radial-gradient(circle at 8% 82%,transparent 57%,#f3efe6 60%,transparent 62%),
+    radial-gradient(circle at 92% 25%,transparent 59%,#f3efe6 62%,transparent 64%),
+    radial-gradient(circle at 75% 94%,transparent 56%,#f3efe6 59%,transparent 61%),
+    radial-gradient(circle at 12% 38%,transparent 55%,#f3efe6 58%,transparent 60%),
+    radial-gradient(circle at 55% 5%,transparent 58%,#f3efe6 61%,transparent 63%);
+}
+.bg-painting .samurai{position:absolute;bottom:-30px;left:-40px;width:min(58vw,540px);height:auto;opacity:.96}
+.bg-painting .samurai svg{width:100%;height:auto;display:block}
+.bg-painting .bamboo{position:absolute;top:0;left:0;width:min(38vw,300px);height:58%;opacity:.9}
+.bg-painting .bamboo svg{width:100%;height:100%;display:block}
+.bg-painting .crow{position:absolute;fill:#111;opacity:.95}
+.bg-painting .crow1{top:8%;right:28%;width:64px;transform:rotate(-15deg)}
+.bg-painting .crow2{top:22%;right:7%;width:44px;transform:rotate(14deg)}
+.bg-painting .crow3{top:40%;right:34%;width:32px;transform:rotate(-8deg)}
+.bg-painting .splatter{
+  position:absolute;inset:0;
+  background-image:
+    radial-gradient(circle at 6% 12%,#111 0.9px,transparent 1.6px),
+    radial-gradient(circle at 10% 40%,#111 0.6px,transparent 1.3px),
+    radial-gradient(circle at 48% 6%,#111 1px,transparent 1.8px),
+    radial-gradient(circle at 88% 58%,#111 0.8px,transparent 1.5px),
+    radial-gradient(circle at 72% 88%,#111 1.2px,transparent 2px),
+    radial-gradient(circle at 22% 78%,#111 0.7px,transparent 1.4px),
+    radial-gradient(circle at 92% 22%,#111 0.9px,transparent 1.6px),
+    radial-gradient(circle at 60% 48%,#111 0.5px,transparent 1.1px),
+    radial-gradient(circle at 35% 62%,#111 0.8px,transparent 1.5px),
+    radial-gradient(circle at 15% 88%,#111 1px,transparent 1.8px);
+  opacity:.65;
+}
+
+.screen{
+  position:fixed;inset:0;min-height:100dvh;
+  display:flex;align-items:center;justify-content:center;
+  padding:14px;z-index:20;overflow-y:auto;
+}
+
+.panel{
+  width:min(420px,100%);padding:22px 20px 18px;
+  background:#fbf8f1;border:2px solid #111;
+  box-shadow:8px 8px 0 #111;position:relative;z-index:5;
+}
+.panel::before{
+  content:"";position:absolute;top:7px;left:7px;right:7px;bottom:7px;
+  border:1px dashed rgba(17,17,17,0.18);pointer-events:none;
+}
+
+.logo{
+  text-align:center;font-family:'Noto Serif JP',serif;
+  font-weight:900;font-size:36px;letter-spacing:2px;
+  color:#111;line-height:1;margin-bottom:2px;
+  user-select:none;
+}
+.logo .red{color:#b81818}
+.sub{
+  text-align:center;font-size:10px;letter-spacing:5px;
+  color:#5a5a5a;margin:6px 0 16px;font-weight:800;
+}
+.sub::before,.sub::after{content:"◆";color:#b81818;margin:0 8px;font-size:8px}
+
+.divider{
+  height:1px;background:linear-gradient(90deg,transparent,#111,transparent);
+  margin:14px 0 8px;position:relative;
+}
+.divider::after{
+  content:"⚔";position:absolute;top:-9px;left:50%;transform:translateX(-50%);
+  color:#b81818;background:#fbf8f1;padding:0 10px;font-size:12px;
+}
+
+h2{
+  text-align:center;font-family:'Noto Serif JP',serif;
+  font-weight:900;font-size:13px;letter-spacing:4px;
+  color:#111;margin:6px 0 10px;
+}
+h2 .red{color:#b01818}
+
+label{
+  display:block;font-size:11px;letter-spacing:2px;
+  margin:10px 0 5px;color:#333;font-weight:800;text-transform:uppercase;
+}
+input[type=text]{
+  width:100%;padding:11px 13px;
+  background:#fff;border:2px solid #111;color:#111;
+  outline:none;font-size:15px;font-family:'Shippori Mincho',serif;
+  font-weight:700;position:relative;z-index:2;
+}
+input[type=text]:focus{box-shadow:4px 4px 0 #b01818}
+input[type=text]::placeholder{color:#999;font-weight:600}
+
+.color-row{
+  display:flex;gap:7px;flex-wrap:wrap;padding:8px;
+  background:#fff;border:2px solid #111;position:relative;z-index:2;
+}
+.color-swatch{
+  width:30px;height:30px;border-radius:50%;
+  border:2px solid #111;cursor:pointer;padding:0;
+  transition:all .12s;flex-shrink:0;position:relative;z-index:3;
+  pointer-events:auto;
+}
+.color-swatch.active{
+  border-color:#b01818;transform:scale(1.2);
+  box-shadow:0 0 0 2px #fff,0 0 0 4px #b01818;
+}
+.color-swatch:active{transform:scale(0.88)}
+
+.custom-color-row{
+  display:flex;align-items:center;gap:10px;
+  margin-top:6px;padding:6px 8px;
+  background:#fff;border:2px solid #111;
+}
+.custom-color-row label{margin:0;flex:1;font-size:10px;color:#555}
+#playerColor{
+  width:38px;height:38px;border:2px solid #111;
+  background:transparent;padding:2px;cursor:pointer;
+  position:relative;z-index:3;
+}
+
+.btn{
+  display:block;width:100%;padding:14px 16px;margin-top:9px;
+  border:2px solid #111;background:#fff;color:#111;
+  font-weight:900;font-size:14px;letter-spacing:3px;text-transform:uppercase;
+  font-family:'Noto Serif JP',serif;
+  transition:transform .08s,background .15s,box-shadow .08s;
+  position:relative;z-index:999;pointer-events:auto;
+  touch-action:manipulation;box-shadow:4px 4px 0 #111;
+  text-align:center;cursor:pointer;
+}
+.btn:hover{background:#111;color:#fbf8f1}
+.btn:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #111}
+
+.btn.blood{background:#b01818;color:#fff;box-shadow:4px 4px 0 #111}
+.btn.blood:hover{background:#8a0f0f}
+.btn.blood:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #111}
+
+.btn.gold{background:#111;color:#fbf8f1;box-shadow:4px 4px 0 #b01818}
+.btn.gold:hover{background:#fbf8f1;color:#111}
+.btn.gold:active{transform:translate(3px,3px);box-shadow:1px 1px 0 #b01818}
+
+.btn.ghost{background:transparent;color:#555;border-color:#555;box-shadow:2px 2px 0 #555}
+.btn.ghost:hover{background:#555;color:#fbf8f1}
+
+.btn:disabled{opacity:.4;cursor:not-allowed}
+
+.status{
+  margin-top:12px;padding:8px 12px;background:#111;color:#fbf8f1;
+  font-size:11px;font-family:monospace;
+  letter-spacing:1px;word-break:break-word;position:relative;z-index:2;
+}
+.status.ok{background:#1a4a1a;color:#a8f0a8}
+.status.err{background:#5a0a0a;color:#ffb8b8}
+.status.wait{background:#4a3a0a;color:#f5e0a0}
+
+.join-box{
+  margin-top:10px;padding:12px;background:rgba(180,20,20,0.06);
+  border:2px dashed #b01818;position:relative;z-index:3;
+}
+.join-box input{
+  text-transform:uppercase;text-align:center;
+  font-size:20px;letter-spacing:6px;font-family:monospace;
+  margin-bottom:8px;font-weight:900;
+}
+
+.code{
+  font-family:'Noto Serif JP',serif;font-weight:900;
+  font-size:40px;letter-spacing:10px;text-align:center;
+  color:#b01818;margin:10px 0;padding:10px;
+  background:#fff;border:2px solid #111;box-shadow:4px 4px 0 #111;
+}
+
+#members{
+  background:#fff;border:2px solid #111;padding:5px;
+  min-height:52px;max-height:140px;overflow-y:auto;margin:8px 0;
+}
+.member{
+  padding:6px 10px;border-bottom:1px dashed #ccc;
+  font-size:13px;display:flex;align-items:center;gap:8px;font-weight:700;
+}
+.member:last-child{border-bottom:none}
+.member::before{content:"⚔";color:#b01818;font-size:11px}
+.member .host-badge{
+  background:#b01818;color:#fff;padding:1px 6px;
+  font-size:9px;margin-left:auto;letter-spacing:1px;font-weight:900;
+}
+.member .bot-badge{
+  background:#555;color:#fff;padding:1px 6px;
+  font-size:9px;margin-left:auto;letter-spacing:1px;font-weight:900;
+}
+
+.note{
+  text-align:center;font-size:9px;color:#888;
+  margin-top:10px;letter-spacing:3px;font-weight:700;
+}
+
+#game{position:fixed;inset:0;background:#f3efe6;z-index:5;overflow:hidden}
+#canvas{position:absolute;inset:0;width:100%;height:100%;display:block}
+
+#hud{
+  position:absolute;top:10px;left:10px;right:10px;
+  display:flex;justify-content:space-between;
+  pointer-events:none;z-index:6;
+}
+.hud{
+  padding:7px 12px;background:#111;color:#fbf8f1;
+  border:2px solid #111;font-size:12px;
+  letter-spacing:2px;font-weight:800;
+}
+.hud .score{color:#ff5555;font-weight:900;font-size:14px}
+
+#leader{
+  position:absolute;right:10px;top:58px;width:160px;
+  background:#fbf8f1;border:2px solid #111;
+  padding:8px 10px;font-size:11px;
+  box-shadow:3px 3px 0 #111;z-index:6;
+}
+#leader strong{
+  color:#b01818;display:block;margin-bottom:4px;
+  padding-bottom:4px;border-bottom:1px solid #111;
+  letter-spacing:2px;font-family:'Noto Serif JP',serif;
+}
+.leader-row{
+  display:flex;justify-content:space-between;
+  padding:2px 0;font-size:11px;font-weight:700;
+}
+.leader-row .rank{color:#b01818;margin-right:4px}
+.leader-row .pts{color:#111;font-weight:900}
+
+#joystick{
+  position:absolute;bottom:22px;left:22px;
+  width:126px;height:126px;border-radius:50%;
+  background:rgba(17,17,17,0.08);border:3px solid #111;
+  touch-action:none;z-index:7;
+  box-shadow:0 0 0 4px rgba(255,255,255,0.6),inset 0 0 20px rgba(0,0,0,0.15);
+  pointer-events:auto;
+}
+#joystick::before{
+  content:"⚔";position:absolute;top:50%;left:50%;
+  transform:translate(-50%,-50%);color:rgba(17,17,17,0.18);
+  font-size:22px;pointer-events:none;
+}
+#stick{
+  position:absolute;width:48px;height:48px;
+  left:39px;top:39px;border-radius:50%;
+  background:#b01818;border:3px solid #111;
+  box-shadow:0 0 15px rgba(180,20,20,0.5);
+  pointer-events:none;
+}
+
+#exit{
+  position:absolute;right:14px;bottom:24px;
+  padding:10px 16px;background:#111;color:#fbf8f1;
+  border:2px solid #111;font-family:'Noto Serif JP',serif;
+  letter-spacing:2px;font-size:12px;font-weight:900;
+  z-index:7;box-shadow:3px 3px 0 #b01818;
+  cursor:pointer;pointer-events:auto;touch-action:manipulation;
+}
+
+/* ===== DEAD SCREEN (dengan tombol respawn manual) ===== */
+#dead{
+  position:absolute;inset:0;
+  background:rgba(243,239,230,0.96);
+  display:none;flex-direction:column;
+  align-items:center;justify-content:center;
+  z-index:20;padding:20px;
+}
+#dead.show{display:flex;animation:fadeIn .25s}
+@keyframes fadeIn{from{opacity:0}to{opacity:1}}
+#dead h2{
+  font-size:44px;color:#b01818;letter-spacing:10px;
+  margin-bottom:8px;font-family:'Noto Serif JP',serif;
+  text-shadow:2px 2px 0 #111;
+}
+#dead p{color:#333;margin-bottom:4px;font-size:14px;font-weight:700}
+#dead .final-score{
+  font-size:48px;color:#111;font-weight:900;
+  font-family:'Noto Serif JP',serif;margin:4px 0 8px;
+  text-shadow:2px 2px 0 #b01818;
+}
+#dead .stats{
+  margin-bottom:16px;font-size:12px;color:#555;
+  font-weight:700;text-align:center;line-height:1.5;
+}
+#dead .btn{max-width:280px;margin-top:8px}
+#dead .btn.blood{font-size:16px;padding:16px 20px;letter-spacing:4px}
+#dead .btn.ghost{font-size:12px;padding:10px 16px}
+
+#toast{
+  position:fixed;top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  background:#111;color:#fbf8f1;
+  border:2px solid #b01818;
+  padding:12px 22px;font-size:13px;
+  z-index:100;display:none;max-width:80vw;
+  text-align:center;letter-spacing:1px;
+  box-shadow:4px 4px 0 #b01818;
+  pointer-events:none;font-weight:700;
+}
+
+.bot-toggle-row{
+  display:flex;align-items:center;justify-content:space-between;
+  margin-top:8px;padding:8px 10px;
+  background:#fff;border:2px solid #111;
+  font-size:12px;font-weight:700;
+}
+.bot-toggle-row label{margin:0;text-transform:none;letter-spacing:0;font-size:12px}
+.bot-toggle{
+  position:relative;width:48px;height:26px;
+  background:#ccc;border:2px solid #111;border-radius:13px;
+  cursor:pointer;transition:background .2s;flex-shrink:0;
+}
+.bot-toggle.on{background:#b01818}
+.bot-toggle::after{
+  content:"";position:absolute;top:1px;left:1px;
+  width:20px;height:20px;background:#fff;border-radius:50%;
+  transition:transform .2s;
+}
+.bot-toggle.on::after{transform:translateX(22px)}
+
+/* ===== ADMIN / CHEAT PANEL ===== */
+#adminPanel{
+  position:fixed;
+  top:50%;left:50%;
+  transform:translate(-50%,-50%);
+  width:min(360px,92vw);
+  max-height:85vh;
+  background:#0d0d0f;
+  color:#f3efe6;
+  border:2px solid #b01818;
+  box-shadow:0 0 0 3px #111,0 10px 40px rgba(0,0,0,0.6);
+  z-index:200;
+  display:none;
+  flex-direction:column;
+  overflow:hidden;
+  animation:fadeIn .2s;
+}
+#adminPanel.show{display:flex}
+#adminPanel .head{
+  padding:12px 14px;
+  background:#b01818;
+  color:#fff;
+  display:flex;
+  justify-content:space-between;
+  align-items:center;
+  font-family:'Noto Serif JP',serif;
+  font-weight:900;
+  letter-spacing:3px;
+  font-size:14px;
+}
+#adminPanel .head button{
+  background:#111;color:#fff;
+  width:28px;height:28px;
+  font-size:18px;font-weight:900;
+  display:flex;align-items:center;justify-content:center;
+  border:2px solid #fff;
+  pointer-events:auto;
+}
+#adminPanel .body{
+  padding:12px 14px;
+  overflow-y:auto;
+  font-family:'Shippori Mincho',serif;
+}
+#adminPanel .section-title{
+  font-size:10px;
+  color:#b01818;
+  letter-spacing:3px;
+  margin:12px 0 6px;
+  font-weight:900;
+  text-transform:uppercase;
+  border-bottom:1px solid #b01818;
+  padding-bottom:4px;
+}
+#adminPanel .section-title:first-child{margin-top:0}
+#adminPanel .cheat-row{
+  display:flex;
+  align-items:center;
+  justify-content:space-between;
+  padding:8px 0;
+  font-size:12px;
+  font-weight:700;
+  color:#f3efe6;
+  gap:10px;
+}
+#adminPanel .cheat-row label{color:#f3efe6;margin:0;text-transform:none;letter-spacing:0;font-size:12px;font-weight:700}
+#adminPanel .cheat-toggle{
+  position:relative;
+  width:44px;height:24px;
+  background:#333;
+  border:2px solid #555;
+  border-radius:12px;
+  cursor:pointer;
+  transition:background .2s;
+  flex-shrink:0;
+}
+#adminPanel .cheat-toggle.on{background:#b01818;border-color:#b01818}
+#adminPanel .cheat-toggle::after{
+  content:"";position:absolute;top:1px;left:1px;
+  width:16px;height:16px;background:#fff;border-radius:50%;
+  transition:transform .2s;
+}
+#adminPanel .cheat-toggle.on::after{transform:translateX(20px)}
+#adminPanel .cheat-btn{
+  background:#b01818;
+  color:#fff;
+  border:2px solid #b01818;
+  padding:8px 12px;
+  font-family:'Noto Serif JP',serif;
+  font-weight:900;
+  font-size:11px;
+  letter-spacing:2px;
+  text-transform:uppercase;
+  cursor:pointer;
+  pointer-events:auto;
+  width:100%;
+  margin-top:6px;
+  box-shadow:2px 2px 0 #111;
+}
+#adminPanel .cheat-btn:active{transform:translate(2px,2px);box-shadow:0 0 0 #111}
+#adminPanel .cheat-btn.ghost{background:#111;border-color:#555;color:#f3efe6}
+#adminPanel .cheat-input-row{
+  display:flex;gap:6px;align-items:center;margin-top:6px;
+}
+#adminPanel input[type=number]{
+  flex:1;
+  padding:8px 10px;
+  background:#111;color:#f3efe6;
+  border:2px solid #555;
+  font-size:13px;
+  font-family:monospace;
+  font-weight:900;
+  outline:none;
+}
+#adminPanel .cheat-btn.small{width:auto;padding:8px 14px;margin:0}
+
+/* Tombol hidden buat buka admin */
+#adminHotspot{
+  position:fixed;
+  top:0;left:50%;
+  transform:translateX(-50%);
+  width:60px;height:24px;
+  z-index:150;
+  opacity:0;
+  cursor:pointer;
+  pointer-events:auto;
+  touch-action:manipulation;
+}
+
+.hidden{display:none!important}
+
+@media (max-width:500px){
+  .panel{padding:18px 14px 14px}
+  .logo{font-size:30px}
+  .code{font-size:32px;letter-spacing:6px}
+  #joystick{width:108px;height:108px}
+  #stick{width:42px;height:42px;left:33px;top:33px}
+  #leader{width:135px;padding:6px 8px}
+  .hud{font-size:11px;padding:5px 9px}
+  .bg-painting .sun{width:340px;height:340px;top:-70px;right:-80px}
+  .bg-painting .samurai{width:74vw;bottom:-20px;left:-30px}
+  .btn{font-size:13px;padding:13px 14px}
+  #dead h2{font-size:34px}
+  #dead .final-score{font-size:38px}
+}
+</style>
+</head>
+<body>
+
+<!-- Hotspot tersembunyi untuk buka Admin Panel -->
+<div id="adminHotspot" title="Admin Panel" onclick="window.SnakeMP.btn('toggleAdmin')"></div>
+
+<!-- BACKGROUND -->
+<div class="bg-painting">
+  <div class="sun"></div>
+  <div class="splatter"></div>
+  <svg class="crow crow1" viewBox="0 0 100 60">
+    <path d="M0 30 Q20 8 40 22 Q50 12 60 22 Q80 8 100 30 Q75 26 58 32 Q50 40 42 32 Q25 26 0 30Z"/>
+  </svg>
+  <svg class="crow crow2" viewBox="0 0 100 60">
+    <path d="M0 30 Q20 8 40 22 Q50 12 60 22 Q80 8 100 30 Q75 26 58 32 Q50 40 42 32 Q25 26 0 30Z"/>
+  </svg>
+  <svg class="crow crow3" viewBox="0 0 100 60">
+    <path d="M0 30 Q20 8 40 22 Q50 12 60 22 Q80 8 100 30 Q75 26 58 32 Q50 40 42 32 Q25 26 0 30Z"/>
+  </svg>
+  <div class="bamboo">
+    <svg viewBox="0 0 300 400" preserveAspectRatio="xMinYMin meet">
+      <g fill="#111">
+        <rect x="18" y="40" width="6" height="360" transform="rotate(-3 20 220)"/>
+        <rect x="42" y="20" width="7" height="380" transform="rotate(2 42 220)"/>
+        <rect x="68" y="70" width="5" height="330" transform="rotate(-2 68 220)"/>
+        <path d="M24 130 Q50 118 80 132 Q50 136 24 130Z"/>
+        <path d="M45 100 Q72 86 102 102 Q72 106 45 100Z"/>
+        <path d="M70 160 Q98 150 124 164 Q98 168 70 160Z"/>
+        <path d="M20 220 Q46 210 72 224 Q46 228 20 220Z"/>
+        <path d="M50 280 Q76 270 102 284 Q76 288 50 280Z"/>
+      </g>
+    </svg>
+  </div>
+  <div class="samurai">
+    <svg viewBox="0 0 400 620" preserveAspectRatio="xMinYMax meet">
+      <g fill="#111">
+        <path d="M148 110 Q140 62 172 42 Q192 30 220 34 Q248 42 254 72 Q260 90 254 112 L232 122 L166 122 Z"/>
+        <path d="M162 44 L140 12 L156 44 Z"/>
+        <path d="M238 44 L262 10 L244 44 Z"/>
+        <path d="M164 120 Q158 150 174 168 L200 178 L226 168 Q242 150 236 120 Z"/>
+        <path d="M130 172 L114 208 Q110 238 124 254 L276 254 Q290 238 286 208 L270 172 Q252 164 232 164 L168 164 Q148 164 130 172 Z"/>
+        <path d="M126 188 Q108 208 104 248 Q102 274 114 292 L136 288 Q124 258 126 228 Q128 206 138 196 Z"/>
+        <path d="M124 208 Q108 228 106 260 Q106 286 118 300 L134 296 Q120 272 124 244 Q126 224 134 213 Z"/>
+        <path d="M274 188 Q292 208 296 248 Q298 274 286 292 L264 288 Q276 258 274 228 Q272 206 262 196 Z"/>
+        <path d="M276 208 Q292 228 294 260 Q294 286 282 300 L266 296 Q280 272 276 244 Q274 224 266 213 Z"/>
+        <path d="M104 292 Q84 312 72 350 Q66 372 78 382 L108 372 Q116 346 126 318 Z"/>
+        <path d="M296 292 Q316 312 328 350 Q334 372 322 382 L292 372 Q284 346 274 318 Z"/>
+        <path d="M56 392 L348 352 L348 366 L56 406 Z"/>
+        <path d="M338 353 L370 346 L370 362 L338 367 Z"/>
+        <path d="M70 410 L250 388 L252 402 L72 424 Z"/>
+        <path d="M116 254 L98 356 Q94 398 110 420 L290 420 Q306 398 302 356 L284 254 Z"/>
+        <path d="M118 420 L104 510 Q100 552 118 574 L282 574 Q300 552 296 510 L282 420 Z"/>
+        <path d="M132 574 L124 612 L170 612 L176 574 Z"/>
+        <path d="M228 574 L224 612 L270 612 L266 574 Z"/>
+        <ellipse cx="200" cy="614" rx="130" ry="8" opacity="0.45"/>
+      </g>
+      <g stroke="#f3efe6" stroke-width="1.4" fill="none" opacity="0.35">
+        <path d="M140 175 L260 175"/>
+        <path d="M130 195 L270 195"/>
+        <path d="M122 215 L278 215"/>
+        <path d="M118 235 L282 235"/>
+        <path d="M116 420 L284 420"/>
+        <path d="M110 460 L290 460"/>
+        <path d="M108 500 L292 500"/>
+        <path d="M160 130 Q200 145 240 130"/>
+      </g>
+      <g fill="#111">
+        <path d="M320 270 Q348 250 368 270 Q386 290 380 320 Q376 350 358 366 Q338 380 326 362 Q318 346 328 330 Q340 318 356 324 Q366 330 362 346 Q354 358 340 352 Q332 340 342 332 Q350 328 352 338 Q350 348 344 346 Q342 340 348 336 Q352 332 352 340 Z"/>
+        <path d="M320 270 Q306 260 292 266 Q300 274 312 278 Z"/>
+        <path d="M368 270 Q386 260 404 266 Q394 276 380 278 Z"/>
+      </g>
+    </svg>
+  </div>
+</div>
+
+<!-- MENU -->
+<div id="menu" class="screen">
+<div class="panel">
+  <div class="logo" id="logoTap">侍 <span class="red">蛇</span></div>
+  <div class="sub">SAMURAI SNAKE</div>
+
+  <label>Nama Samurai</label>
+  <input id="playerName" type="text" maxlength="14" placeholder="Ketik nama..." autocomplete="off">
+
+  <label>Warna Ular</label>
+  <div class="color-row" id="colorRow"></div>
+  <div class="custom-color-row">
+    <label>Custom</label>
+    <input id="playerColor" type="color" value="#b01818">
+  </div>
+
+  <div class="bot-toggle-row">
+    <label>🤖 Tambah Bot di Solo</label>
+    <div class="bot-toggle on" id="botToggle"></div>
+  </div>
+
+  <div class="divider"></div>
+
+  <button class="btn blood"  id="hostButton" onclick="window.SnakeMP.btn('hostButton')">⚔ CREATE ROOM</button>
+  <button class="btn gold"   id="showJoin"   onclick="window.SnakeMP.btn('showJoin')">🏯 JOIN ROOM</button>
+  <button class="btn ghost"  id="soloButton" onclick="window.SnakeMP.btn('soloButton')">🐉 SOLO TRAINING</button>
+
+  <div id="joinBox" class="join-box hidden">
+    <label>ROOM CODE</label>
+    <input id="roomInput" type="text" maxlength="6" placeholder="ABCDEF" autocomplete="off">
+    <button class="btn blood" id="joinButton" onclick="window.SnakeMP.btn('joinButton')">JOIN BATTLE</button>
+  </div>
+
+  <div class="status" id="status">Ready to battle</div>
+  <div class="note">⚔ THE WAY OF THE WARRIOR ⚔</div>
+</div>
+</div>
+
+<!-- LOBBY -->
+<div id="waiting" class="screen hidden">
+<div class="panel">
+  <div class="logo">道場</div>
+  <div class="sub">DOJO LOBBY</div>
+
+  <h2>ROOM CODE</h2>
+  <div class="code" id="roomCode">------</div>
+  <button class="btn gold" id="copyCode" onclick="window.SnakeMP.btn('copyCode')">📋 COPY CODE</button>
+
+  <div class="divider"></div>
+
+  <h2>WARRIORS <span class="red" id="memberCount"></span></h2>
+  <div id="members"></div>
+
+  <button class="btn ghost" id="addBotBtn" onclick="window.SnakeMP.btn('addBotBtn')">🤖 ADD BOT</button>
+
+  <button class="btn blood" id="startButton" onclick="window.SnakeMP.btn('startButton')">⚔ START BATTLE</button>
+  <button class="btn ghost" id="leaveLobby" onclick="window.SnakeMP.btn('leaveLobby')">← LEAVE ROOM</button>
+
+  <div class="status" id="lobbyStatus">Waiting for players...</div>
+</div>
+</div>
+
+<!-- GAME -->
+<div id="game" class="hidden">
+  <canvas id="canvas"></canvas>
+  <div id="hud">
+    <div class="hud">SCORE: <span class="score" id="score">0</span></div>
+    <div class="hud">⚔ 侍の道</div>
+  </div>
+  <div id="leader">
+    <strong>◆ LEADERBOARD</strong>
+    <div id="leaderData"></div>
+  </div>
+  <div id="joystick"><div id="stick"></div></div>
+  <button id="exit" onclick="window.SnakeMP.btn('exit')">EXIT</button>
+
+  <!-- DEAD SCREEN: tombol RESPAWN manual -->
+  <div id="dead">
+    <h2>⚔ FALLEN</h2>
+    <p>Skor akhir:</p>
+    <div class="final-score" id="finalScore">0</div>
+    <div class="stats" id="finalStats"></div>
+    <button class="btn blood" id="respawnBtn" onclick="window.SnakeMP.btn('respawnBtn')">⚔ RESPAWN</button>
+    <button class="btn ghost" id="deadExitBtn" onclick="window.SnakeMP.btn('exit')">← EXIT TO MENU</button>
+  </div>
+</div>
+
+<!-- ADMIN PANEL -->
+<div id="adminPanel">
+  <div class="head">
+    <span>⚙ ADMIN CHEATS</span>
+    <button onclick="window.SnakeMP.btn('closeAdmin')">×</button>
+  </div>
+  <div class="body">
+    <div class="section-title">◆ Player</div>
+
+    <div class="cheat-row">
+      <label>🛡️ God Mode (tidak bisa mati)</label>
+      <div class="cheat-toggle" id="cheatGod"></div>
+    </div>
+    <div class="cheat-row">
+      <label>👻 Ghost Mode (tembus ular)</label>
+      <div class="cheat-toggle" id="cheatGhost"></div>
+    </div>
+    <div class="cheat-row">
+      <label>⚡ Speed Boost (2x)</label>
+      <div class="cheat-toggle" id="cheatSpeed"></div>
+    </div>
+    <div class="cheat-row">
+      <label>🧲 Auto-Farm (auto makan buah)</label>
+      <div class="cheat-toggle" id="cheatAuto"></div>
+    </div>
+    <div class="cheat-row">
+      <label>🐲 Giant Mode (ular raksasa)</label>
+      <div class="cheat-toggle" id="cheatGiant"></div>
+    </div>
+
+    <div class="section-title">◆ Actions</div>
+
+    <div class="cheat-input-row">
+      <input type="number" id="scoreInput" placeholder="Jumlah" value="100" min="1">
+      <button class="cheat-btn small" onclick="window.SnakeMP.btn('cheatAddScore')">+ SCORE</button>
+    </div>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatSetScore')">SET SCORE = INPUT</button>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatSpawnFood')">🍎 SPAWN FOOD ×50</button>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatSpawnBot')">🤖 SPAWN BOT</button>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatKillAll')">💀 KILL ALL BOTS</button>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatTeleport')">🌀 TELEPORT RANDOM</button>
+    <button class="cheat-btn" onclick="window.SnakeMP.btn('cheatInvincible')">⏱️ 5s INVINCIBLE</button>
+
+    <div class="section-title">◆ Info</div>
+    <div class="cheat-row" style="flex-direction:column;align-items:flex-start;gap:4px">
+      <span style="font-size:11px;color:#888">Status:</span>
+      <span id="cheatStatus" style="font-size:12px;color:#f3efe6;font-weight:700;font-family:monospace">
+        Ready
+      </span>
+    </div>
+  </div>
+</div>
+
+<div id="toast"></div>
+
+<script>
+var memStore = {};
+var Storage = {
+  get: function(k) { try { return window.localStorage.getItem(k); } catch(e) { return memStore[k] || null; } },
+  set: function(k, v) { try { window.localStorage.setItem(k, v); } catch(e) { memStore[k] = v; } }
+};
+
+window.SnakeMP = { btn: function(){} };
+
+(function() {
+'use strict';
+
+function loadPeer() {
+  return new Promise(function(resolve, reject) {
+    if (window.Peer) return resolve();
+    var urls = [
+      'https://cdn.jsdelivr.net/npm/peerjs@1.5.4/dist/peerjs.min.js',
+      'https://unpkg.com/peerjs@1.5.4/dist/peerjs.min.js',
+      'https://cdnjs.cloudflare.com/ajax/libs/peerjs/1.5.4/peerjs.min.js',
+    ];
+    var i = 0;
+    function next() {
+      if (window.Peer) return resolve();
+      if (i >= urls.length) return reject(new Error('PeerJS gagal dimuat'));
+      var s = document.createElement('script');
+      s.src = urls[i++];
+      s.onload = function() { window.Peer ? resolve() : next(); };
+      s.onerror = next;
+      document.head.appendChild(s);
+    }
+    next();
+  });
+}
+
+function $(id) { return document.getElementById(id); }
+var WORLD = 2400;
+var peer = null, host = false, solo = false, running = false;
+var room = '', myId = '', myName = '', myColor = '#b01818';
+var players = {}, foods = [], connections = [];
+var lastBroadcast = 0, lastFrame = 0;
+var canvas, ctx, cw = 0, ch = 0;
+var cameraX = 0, cameraY = 0;
+var keyboardReady = false;
+var botsEnabled = true;
+
+// Cheat state
+var cheat = {
+  god: false,
+  ghost: false,
+  speed: false,
+  auto: false,
+  giant: false,
+  invincibleUntil: 0,
+};
+
+var COLORS = [
+  '#b01818','#e02424','#111111','#555555',
+  '#d4a017','#6fc96f','#4a90d9','#9b59b6',
+  '#e87a3c','#ff00c8','#00cc99','#ffcc00',
+];
+var BOT_NAMES = ['Rōnin','Kenshin','Musashi','Kojiro','Tadakatsu','Hattori','Yasuke','Tomoe','Benkei','Goro','Jubei','Miyamoto','Hanzo','Oishi','Sanada'];
+var BOT_COLORS = ['#4a90d9','#9b59b6','#6fc96f','#e87a3c','#d4a017','#e02424','#00cc99','#ff00c8'];
+
+function rand(a,b) { return Math.random()*(b-a)+a; }
+function randCode() {
+  var c = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+  var s = '';
+  for (var i=0;i<6;i++) s += c[Math.floor(Math.random()*c.length)];
+  return s;
+}
+function clean(s) {
+  return String(s).replace(/[&<>"']/g, function(c) {
+    return {'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c];
+  });
+}
+function setStatus(s, cls) {
+  var el = $('status'); if (!el) return;
+  el.textContent = 'Status: ' + s;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function setLobbyStatus(s, cls) {
+  var el = $('lobbyStatus'); if (!el) return;
+  el.textContent = s;
+  el.className = 'status' + (cls ? ' ' + cls : '');
+}
+function toast(msg, ms) {
+  ms = ms || 2500;
+  var t = $('toast'); if (!t) return;
+  t.textContent = msg;
+  t.style.display = 'block';
+  clearTimeout(t._tid);
+  t._tid = setTimeout(function() { t.style.display = 'none'; }, ms);
+}
+function saveProfile() {
+  myName = ($('playerName').value || '').trim() || 'Samurai';
+  myName = myName.slice(0, 14);
+  myColor = $('playerColor').value || '#b01818';
+  Storage.set('ss_name', myName);
+  Storage.set('ss_color', myColor);
+}
+
+function getPeerConfig() {
+  return {
+    debug: 1,
+    config: {
+      iceServers: [
+        { urls: 'stun:stun.l.google.com:19302' },
+        { urls: 'stun:stun1.l.google.com:19302' },
+        { urls: 'stun:stun2.l.google.com:19302' },
+        { urls: 'stun:global.stun.twilio.com:3478' },
+        { urls: 'turn:openrelay.metered.ca:80', username: 'openrelayproject', credential: 'openrelayproject' },
+        { urls: 'turn:openrelay.metered.ca:443', username: 'openrelayproject', credential: 'openrelayproject' },
+      ],
+      iceCandidatePoolSize: 10,
+    },
+  };
+}
+function closePeer() {
+  if (peer) { try { peer.destroy(); } catch(e) {} }
+  peer = null; connections = [];
+}
+
+function newPlayer(id, name, color, isBot) {
+  return {
+    id: id, name: name, color: color,
+    x: rand(200, WORLD-200),
+    y: rand(200, WORLD-200),
+    angle: rand(0, Math.PI*2),
+    score: 0, length: 20, body: [], alive: true,
+    isBot: isBot || false,
+    aiCooldown: 0,
+    aiWanderAngle: rand(0, Math.PI*2),
+  };
+}
+function makeFood(x, y) {
+  return {
+    x: (x !== undefined) ? x : rand(50, WORLD-50),
+    y: (y !== undefined) ? y : rand(50, WORLD-50),
+    kind: Math.floor(rand(0, 7)),
+  };
+}
+
+function addBot(prefix) {
+  var existing = Object.values(players).filter(function(p) { return p.isBot; });
+  if (existing.length >= 8) return null;
+  var id = (prefix || 'bot') + '_' + Math.random().toString(36).slice(2, 8);
+  var name = BOT_NAMES[Math.floor(Math.random()*BOT_NAMES.length)];
+  var color = BOT_COLORS[Math.floor(Math.random()*BOT_COLORS.length)];
+  var p = newPlayer(id, name, color, true);
+  players[id] = p;
+  return p;
+}
+
+// ============================================================
+// DROP FRUIT ON DEATH — sesuai score
+// ============================================================
+function dropFruitFromDeath(p) {
+  // Setiap 10 score = 1 buah, max 30 buah
+  var count = Math.min(30, Math.max(1, Math.floor(p.score / 10)));
+  var bodyLen = p.body.length || 1;
+  for (var i = 0; i < count; i++) {
+    var seg = p.body[Math.floor(i * (bodyLen / count))] || { x: p.x, y: p.y };
+    var fx = seg.x + rand(-15, 15);
+    var fy = seg.y + rand(-15, 15);
+    fx = Math.max(50, Math.min(WORLD-50, fx));
+    fy = Math.max(50, Math.min(WORLD-50, fy));
+    foods.push(makeFood(fx, fy));
+  }
+  // Batasi total makanan biar tidak overflow
+  while (foods.length > 300) foods.shift();
+}
+
+function buildColorPicker() {
+  var row = $('colorRow'); if (!row) return;
+  row.innerHTML = '';
+  COLORS.forEach(function(color) {
+    var btn = document.createElement('button');
+    btn.type = 'button';
+    btn.className = 'color-swatch';
+    btn.style.background = color;
+    btn.dataset.color = color;
+    row.appendChild(btn);
+  });
+  row.addEventListener('click', function(e) {
+    var sw = e.target.closest('.color-swatch');
+    if (!sw) return;
+    e.preventDefault();
+    row.querySelectorAll('.color-swatch').forEach(function(b) { b.classList.remove('active'); });
+    sw.classList.add('active');
+    myColor = sw.dataset.color;
+    $('playerColor').value = myColor;
+  });
+  var savedColor = Storage.get('ss_color') || '#b01818';
+  myColor = savedColor;
+  $('playerColor').value = savedColor;
+  var found = false;
+  row.querySelectorAll('.color-swatch').forEach(function(b) {
+    if (b.dataset.color.toLowerCase() === savedColor.toLowerCase()) {
+      b.classList.add('active'); found = true;
+    }
+  });
+  if (!found) {
+    var custom = document.createElement('button');
+    custom.type = 'button';
+    custom.className = 'color-swatch active';
+    custom.style.background = savedColor;
+    custom.dataset.color = savedColor;
+    row.appendChild(custom);
+  }
+  $('playerColor').addEventListener('input', function(e) {
+    myColor = e.target.value;
+    row.querySelectorAll('.color-swatch').forEach(function(b) { b.classList.remove('active'); });
+    Storage.set('ss_color', myColor);
+  });
+  var savedName = Storage.get('ss_name');
+  if (savedName) $('playerName').value = savedName;
+}
+
+function setupBotToggle() {
+  var t = $('botToggle'); if (!t) return;
+  t.addEventListener('click', function() {
+    botsEnabled = !botsEnabled;
+    t.classList.toggle('on', botsEnabled);
+  });
+}
+
+function setupCanvas() {
+  canvas = $('canvas');
+  if (!canvas) return false;
+  ctx = canvas.getContext('2d');
+  if (!ctx) return false;
+  resize();
+  return true;
+}
+function resize() {
+  if (!canvas) return;
+  cw = window.innerWidth;
+  ch = window.innerHeight;
+  var dpr = window.devicePixelRatio || 1;
+  canvas.width = cw * dpr;
+  canvas.height = ch * dpr;
+  canvas.style.width = cw + 'px';
+  canvas.style.height = ch + 'px';
+  ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+}
+window.addEventListener('resize', function() {
+  if (canvas && running) resize();
+});
+
+function createRoom() {
+  saveProfile();
+  var btn = $('hostButton');
+  btn.disabled = true;
+  setStatus('Menghubungi server...', 'wait');
+  closePeer();
+
+  var done = false;
+  var timer = setTimeout(function() {
+    if (done) return; done = true;
+    closePeer(); btn.disabled = false;
+    setStatus('Timeout. Coba jaringan lain.', 'err');
+    toast('❌ Timeout — coba lagi');
+  }, 25000);
+
+  room = randCode();
+  try {
+    peer = new Peer('samurai-' + room, getPeerConfig());
+    peer.on('open', function(id) {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      myId = id; host = true; solo = false;
+      players = {};
+      players[myId] = newPlayer(myId, myName, myColor, false);
+      openLobby();
+      setLobbyStatus('Room siap! Bagikan kode.', 'ok');
+      btn.disabled = false;
+    });
+    peer.on('connection', function(conn) {
+      conn.on('open', function() {
+        connections.push(conn);
+        conn.on('data', function(data) { hostData(conn, data); });
+        conn.on('close', function() {
+          connections = connections.filter(function(c) { return c !== conn; });
+          delete players[conn.peer];
+          updateMembers();
+          broadcastPlayers();
+        });
+      });
+    });
+    peer.on('error', function(err) {
+      if (done) return; done = true;
+      clearTimeout(timer); closePeer(); btn.disabled = false;
+      var msg = err.type || err.message || 'unknown';
+      if (msg === 'unavailable-id') setStatus('Kode bentrok. Coba lagi.', 'err');
+      else if (msg === 'network' || msg === 'server-error') setStatus('Server sibuk. Coba 10 detik.', 'err');
+      else setStatus('Error: ' + msg, 'err');
+    });
+    peer.on('disconnected', function() { try { peer.reconnect(); } catch(e) {} });
+  } catch (e) {
+    done = true; clearTimeout(timer); closePeer(); btn.disabled = false;
+    setStatus(e.message, 'err');
+  }
+}
+
+function hostData(conn, data) {
+  if (!data) return;
+  if (data.type === 'join') {
+    if (Object.keys(players).length >= 12) { conn.send({ type:'full' }); return; }
+    players[conn.peer] = newPlayer(conn.peer, String(data.name||'Samurai').slice(0,14), data.color||'#b01818', false);
+    conn.send({ type:'lobby', players: Object.values(players) });
+    updateMembers(); broadcastPlayers();
+    toast('⚔ ' + data.name + ' bergabung!');
+  }
+  if (data.type === 'turn' && players[conn.peer]) players[conn.peer].angle = data.angle;
+  if (data.type === 'respawn' && players[conn.peer]) {
+    var p = players[conn.peer];
+    if (p) {
+      p.alive = true; p.score = 0; p.length = 20; p.body = [];
+      p.x = rand(200, WORLD-200); p.y = rand(200, WORLD-200);
+      p.angle = rand(0, Math.PI*2);
+    }
+  }
+}
+function broadcastPlayers() {
+  var msg = { type: 'lobby', players: Object.values(players) };
+  connections.forEach(function(c) { if (c.open) c.send(msg); });
+}
+
+function joinRoom() {
+  saveProfile();
+  var code = ($('roomInput').value || '').trim().toUpperCase();
+  if (code.length !== 6) { setStatus('Kode harus 6 karakter', 'err'); return; }
+  $('joinButton').disabled = true;
+  setStatus('Menghubungi host...', 'wait');
+  closePeer();
+
+  var done = false;
+  var timer = setTimeout(function() {
+    if (done) return; done = true;
+    closePeer(); $('joinButton').disabled = false;
+    setStatus('Timeout. Cek kode & internet.', 'err');
+  }, 25000);
+
+  try {
+    peer = new Peer(getPeerConfig());
+    peer.on('open', function(id) {
+      myId = id;
+      var conn = peer.connect('samurai-' + code, { reliable: true });
+      connections = [conn];
+      conn.on('open', function() {
+        if (done) return; done = true;
+        clearTimeout(timer);
+        conn.send({ type:'join', name: myName, color: myColor });
+        $('menu').classList.add('hidden');
+        $('waiting').classList.remove('hidden');
+        $('roomCode').textContent = code;
+        $('startButton').classList.add('hidden');
+        $('addBotBtn').classList.add('hidden');
+        setLobbyStatus('Menunggu host memulai...', 'ok');
+        $('joinButton').disabled = false;
+      });
+      conn.on('data', function(data) { clientData(data); });
+      conn.on('error', function(err) {
+        if (done) return; done = true;
+        clearTimeout(timer);
+        setStatus('Tidak bisa connect ke host.', 'err');
+        $('joinButton').disabled = false;
+      });
+      conn.on('close', function() {
+        if (running) { toast('❌ Host terputus!'); setTimeout(exitGame, 2000); }
+      });
+    });
+    peer.on('error', function(err) {
+      if (done) return; done = true;
+      clearTimeout(timer);
+      $('joinButton').disabled = false;
+      var msg = err.type || err.message || 'unknown';
+      if (msg === 'peer-unavailable') setStatus('Room tidak ditemukan.', 'err');
+      else setStatus('Error: ' + msg, 'err');
+    });
+  } catch (e) {
+    clearTimeout(timer);
+    $('joinButton').disabled = false;
+    setStatus(e.message, 'err');
+  }
+}
+
+function clientData(data) {
+  if (!data) return;
+  if (data.type === 'full') setLobbyStatus('Room penuh.', 'err');
+  if (data.type === 'lobby') {
+    $('members').innerHTML = data.players.map(function(p) {
+      var badge = '';
+      if (p.id === myId) badge = '<span class="host-badge">YOU</span>';
+      else if (p.isBot) badge = '<span class="bot-badge">BOT</span>';
+      return '<div class="member">' + clean(p.name) + badge + '</div>';
+    }).join('');
+    $('memberCount').textContent = '(' + data.players.length + ')';
+  }
+  if (data.type === 'start') {
+    players = {};
+    data.players.forEach(function(p) { players[p.id] = p; });
+    foods = data.foods;
+    beginGame();
+  }
+  if (data.type === 'state') {
+    players = {};
+    data.players.forEach(function(p) { players[p.id] = p; });
+    foods = data.foods;
+    updateHud();
+  }
+}
+
+function openLobby() {
+  $('menu').classList.add('hidden');
+  $('waiting').classList.remove('hidden');
+  $('roomCode').textContent = room;
+  updateMembers();
+}
+function updateMembers() {
+  var arr = Object.values(players);
+  $('members').innerHTML = arr.map(function(p) {
+    var badge = '';
+    if (p.id === myId) badge = '<span class="host-badge">HOST</span>';
+    else if (p.isBot) badge = '<span class="bot-badge">BOT</span>';
+    return '<div class="member">' + clean(p.name) + badge + '</div>';
+  }).join('');
+  $('memberCount').textContent = '(' + arr.length + ')';
+}
+function startBattle() {
+  if (!host) return;
+  foods = [];
+  for (var i=0;i<100;i++) foods.push(makeFood());
+  var data = { type:'start', players: Object.values(players), foods: foods };
+  connections.forEach(function(c) { if (c.open) c.send(data); });
+  beginGame();
+}
+
+function beginGame() {
+  $('waiting').classList.add('hidden');
+  $('menu').classList.add('hidden');
+  $('game').classList.remove('hidden');
+  $('dead').classList.remove('show');
+  running = true;
+
+  if (!setupCanvas()) {
+    toast('❌ Canvas error');
+    running = false; return;
+  }
+  setupJoystick();
+  setupKeyboard();
+  lastFrame = performance.now();
+  requestAnimationFrame(loop);
+}
+
+// ============================================================
+// BOT AI
+// ============================================================
+function updateBotAI(p, dt) {
+  if (!p.alive) return;
+  p.aiCooldown -= dt;
+  if (p.aiCooldown > 0) return;
+  p.aiCooldown = 3;
+
+  var nearestFood = null;
+  var nearestDist = 999999;
+  for (var i = 0; i < foods.length; i++) {
+    var f = foods[i];
+    var d = Math.hypot(f.x - p.x, f.y - p.y);
+    if (d < nearestDist) { nearestDist = d; nearestFood = f; }
+  }
+
+  var dangerAngle = null;
+  var dangerDist = 999999;
+  var checkRadius = 140;
+  var allPlayers = Object.values(players);
+  for (var a = 0; a < allPlayers.length; a++) {
+    var other = allPlayers[a];
+    if (!other.alive || other === p) continue;
+    for (var b = 0; b < other.body.length; b += 3) {
+      var seg = other.body[b];
+      var dd = Math.hypot(seg.x - p.x, seg.y - p.y);
+      if (dd < checkRadius && dd < dangerDist) {
+        dangerDist = dd;
+        dangerAngle = Math.atan2(seg.y - p.y, seg.x - p.x);
+      }
+    }
+  }
+
+  var newAngle = p.angle;
+  if (dangerAngle !== null && dangerDist < checkRadius) {
+    newAngle = dangerAngle + Math.PI + rand(-0.4, 0.4);
+  } else if (nearestFood) {
+    newAngle = Math.atan2(nearestFood.y - p.y, nearestFood.x - p.x);
+  } else {
+    newAngle = p.aiWanderAngle;
+  }
+
+  var margin = 80;
+  if (p.x < margin) newAngle = 0;
+  else if (p.x > WORLD - margin) newAngle = Math.PI;
+  if (p.y < margin) newAngle = Math.PI/2;
+  else if (p.y > WORLD - margin) newAngle = -Math.PI/2;
+
+  var diff = newAngle - p.angle;
+  while (diff > Math.PI) diff -= Math.PI*2;
+  while (diff < -Math.PI) diff += Math.PI*2;
+  var maxTurn = 0.12;
+  if (diff > maxTurn) diff = maxTurn;
+  if (diff < -maxTurn) diff = -maxTurn;
+  p.angle += diff;
+  p.aiWanderAngle = p.angle;
+}
+
+// ============================================================
+// SIMULATE
+// ============================================================
+function simulate(dt) {
+  var plist = Object.values(players);
+  var now = performance.now();
+
+  for (var i = 0; i < plist.length; i++) {
+    var p = plist[i];
+    if (!p.alive) continue;
+    if (p.isBot) updateBotAI(p, dt);
+
+    // Speed multiplier
+    var speedMult = 1;
+    if (p.id === myId && cheat.speed) speedMult = 2;
+    if (p.id === myId && cheat.giant) speedMult = 0.7;
+
+    // Auto-farm: cari buah terdekat otomatis untuk player
+    if (p.id === myId && cheat.auto) {
+      var nf = null, nd = 999999;
+      for (var q = 0; q < foods.length; q++) {
+        var dd2 = Math.hypot(foods[q].x - p.x, foods[q].y - p.y);
+        if (dd2 < nd) { nd = dd2; nf = foods[q]; }
+      }
+      if (nf && nd < 500) {
+        p.angle = Math.atan2(nf.y - p.y, nf.x - p.x);
+      }
+    }
+
+    p.x += Math.cos(p.angle) * 2.4 * speedMult * dt;
+    p.y += Math.sin(p.angle) * 2.4 * speedMult * dt;
+    p.x = Math.max(15, Math.min(WORLD-15, p.x));
+    p.y = Math.max(15, Math.min(WORLD-15, p.y));
+    p.body.unshift({ x: p.x, y: p.y });
+
+    // Giant mode → panjang ekstra
+    var lengthMul = (p.id === myId && cheat.giant) ? 3 : 1;
+    var maxLen = p.length * 5 * lengthMul;
+    if (p.body.length > maxLen) p.body.length = maxLen;
+
+    // Makan buah
+    for (var j = 0; j < foods.length; j++) {
+      if (Math.hypot(p.x - foods[j].x, p.y - foods[j].y) < 24) {
+        p.score += 10;
+        p.length += 2;
+        foods[j] = makeFood();
+      }
+    }
+
+    // ===== SELF COLLISION DIHAPUS =====
+    // Ular TIDAK mati kalau nabrak diri sendiri (sesuai request)
+
+    // ===== CEK TABRAKAN ULAH LAIN =====
+    var isInvincible = (p.id === myId) && (
+      cheat.god || cheat.ghost ||
+      (now < cheat.invincibleUntil)
+    );
+    if (!isInvincible) {
+      for (var a = 0; a < plist.length; a++) {
+        var other = plist[a];
+        if (other === p || !other.alive) continue;
+        var hit = false;
+        for (var m = 0; m < other.body.length; m += 3) {
+          if (Math.hypot(other.body[m].x - p.x, other.body[m].y - p.y) < 14) {
+            hit = true; break;
+          }
+        }
+        if (hit) {
+          p.alive = false;
+          // Drop buah sesuai skor
+          dropFruitFromDeath(p);
+          break;
+        }
+      }
+    }
+  }
+
+  // Bot auto-respawn
+  if (host || solo) {
+    for (var id in players) {
+      var bp = players[id];
+      if (bp.isBot && !bp.alive) {
+        bp._deadTime = (bp._deadTime || 0) + dt * 16.67;
+        if (bp._deadTime > 2000) {
+          bp.alive = true; bp.score = 0; bp.length = 20; bp.body = [];
+          bp.x = rand(200, WORLD-200); bp.y = rand(200, WORLD-200);
+          bp.angle = rand(0, Math.PI*2);
+          bp._deadTime = 0;
+        }
+      } else {
+        bp._deadTime = 0;
+      }
+    }
+  }
+
+  // Player mati → tampilkan dead screen dengan tombol manual
+  var me = players[myId];
+  if (me && !me.alive && !$('dead').classList.contains('show')) {
+    showDeadScreen(me);
+  }
+}
+
+function showDeadScreen(me) {
+  $('finalScore').textContent = me.score;
+  var others = Object.values(players).filter(function(p) { return p.alive && p.id !== me.id; });
+  var aliveCount = others.length;
+  var total = Object.values(players).length;
+  var dropped = Math.min(30, Math.max(1, Math.floor(me.score / 10)));
+  var stats = 'Panjang: ' + me.length + ' · Pemain hidup: ' + aliveCount + '/' + total;
+  stats += '<br>Buah di-drop: ' + dropped + ' 🍎';
+  if (me.isBot) stats += ' · (Bot)';
+  $('finalStats').innerHTML = stats;
+  $('dead').classList.add('show');
+}
+
+function loop(t) {
+  if (!running) return;
+  var dt = Math.min((t - lastFrame) / 16.67, 2);
+  lastFrame = t;
+  if (host || solo) simulate(dt);
+  draw();
+  if (host && t - lastBroadcast > 80) {
+    var state = { type:'state', players: Object.values(players), foods: foods };
+    connections.forEach(function(c) {
+      if (c.open) { try { c.send(state); } catch(e) {} }
+    });
+    lastBroadcast = t;
+  }
+  requestAnimationFrame(loop);
+}
+
+// ============================================================
+// DRAW
+// ============================================================
+function draw() {
+  if (!ctx || !canvas) return;
+  ctx.clearRect(0, 0, cw, ch);
+
+  var me = players[myId] || Object.values(players)[0];
+  if (me && me.body && me.body[0]) {
+    cameraX = me.x - cw/2;
+    cameraY = me.y - ch/2;
+  }
+
+  ctx.save();
+  ctx.translate(-cameraX, -cameraY);
+
+  ctx.fillStyle = '#f3efe6';
+  ctx.fillRect(0, 0, WORLD, WORLD);
+
+  ctx.strokeStyle = 'rgba(17,17,17,0.05)';
+  ctx.lineWidth = 1;
+  for (var x = 0; x < WORLD; x += 65) {
+    ctx.beginPath(); ctx.moveTo(x, 0); ctx.lineTo(x, WORLD); ctx.stroke();
+  }
+  for (var y = 0; y < WORLD; y += 65) {
+    ctx.beginPath(); ctx.moveTo(0, y); ctx.lineTo(WORLD, y); ctx.stroke();
+  }
+
+  ctx.strokeStyle = 'rgba(180,20,20,0.6)';
+  ctx.lineWidth = 5;
+  ctx.strokeRect(0, 0, WORLD, WORLD);
+
+  foods.forEach(drawFood);
+  Object.values(players).forEach(drawSnake);
+
+  ctx.restore();
+  updateHud();
+}
+
+function drawFood(f) {
+  var fruits = ['🍎','🍓','🍊','🍇','🍑','🍐','🍒'];
+  ctx.save();
+  ctx.font = '24px serif';
+  ctx.textAlign = 'center';
+  ctx.textBaseline = 'middle';
+  ctx.fillText(fruits[f.kind], f.x, f.y);
+  ctx.restore();
+}
+
+function drawSnake(p) {
+  if (!p.body || !p.body.length) return;
+  ctx.save();
+
+  var isMe = (p.id === myId);
+  var ghost = isMe && cheat.ghost;
+  var god = isMe && cheat.god;
+
+  for (var i = p.body.length - 1; i >= 0; i -= 2) {
+    var q = p.body[i];
+    var radius = 7 + Math.min(4, i/25);
+    if (isMe && cheat.giant) radius *= 1.5;
+    ctx.beginPath();
+    ctx.arc(q.x, q.y, radius, 0, Math.PI*2);
+    ctx.fillStyle = p.color;
+    ctx.globalAlpha = ghost ? 0.4 : 1;
+    ctx.fill();
+    ctx.globalAlpha = 1;
+    ctx.lineWidth = 1.5;
+    ctx.strokeStyle = god ? '#ffd700' : '#111';
+    ctx.stroke();
+  }
+  var h = p.body[0];
+  if (!h) { ctx.restore(); return; }
+
+  var headR = 12;
+  if (isMe && cheat.giant) headR = 18;
+
+  ctx.beginPath();
+  ctx.arc(h.x, h.y, headR, 0, Math.PI*2);
+  ctx.fillStyle = p.color;
+  ctx.globalAlpha = ghost ? 0.4 : 1;
+  ctx.fill();
+  ctx.globalAlpha = 1;
+  ctx.strokeStyle = god ? '#ffd700' : '#111';
+  ctx.lineWidth = god ? 3.5 : 2.5;
+  ctx.stroke();
+
+  // Eyes
+  for (var side = -1; side <= 1; side += 2) {
+    var ex = h.x + Math.cos(p.angle)*5 - Math.sin(p.angle)*side*5;
+    var ey = h.y + Math.sin(p.angle)*5 + Math.cos(p.angle)*side*5;
+    ctx.beginPath();
+    ctx.arc(ex, ey, 3.2, 0, Math.PI*2);
+    ctx.fillStyle = '#fff'; ctx.fill();
+    ctx.strokeStyle = '#111'; ctx.lineWidth = 1; ctx.stroke();
+    ctx.beginPath();
+    ctx.arc(ex, ey, 1.5, 0, Math.PI*2);
+    ctx.fillStyle = '#111'; ctx.fill();
+  }
+
+  ctx.font = 'bold 12px "Shippori Mincho", serif';
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#111';
+  var label = p.name + (p.isBot ? ' 🤖' : '');
+  if (god) label += ' 🛡️';
+  ctx.fillText(label, h.x, h.y - 24);
+  ctx.restore();
+}
+
+function updateHud() {
+  var me = players[myId];
+  if (me && $('score')) $('score').textContent = me.score;
+  var sorted = Object.values(players).sort(function(a,b) { return b.score - a.score; });
+  var html = sorted.slice(0, 6).map(function(p, i) {
+    return '<div class="leader-row"><span><span class="rank">' + (i+1) + '</span>' +
+           clean(p.name) + (p.isBot ? ' 🤖' : '') +
+           '</span><span class="pts">' + p.score + '</span></div>';
+  }).join('');
+  if ($('leaderData')) $('leaderData').innerHTML = html;
+}
+
+// ============================================================
+// CONTROL
+// ============================================================
+function changeDirection(a) {
+  if (host || solo) {
+    if (players[myId]) players[myId].angle = a;
+  } else if (connections[0] && connections[0].open) {
+    connections[0].send({ type:'turn', angle: a });
+  }
+}
+
+var joyDown = false;
+var joyPointerId = null;
+var lastAngle = 0;
+var hasDirection = false;
+
+function setupJoystick() {
+  var joy = $('joystick');
+  var stick = $('stick');
+  if (!joy || !stick) return;
+
+  function resetStick() {
+    var rect = joy.getBoundingClientRect();
+    stick.style.left = (rect.width/2 - stick.offsetWidth/2) + 'px';
+    stick.style.top = (rect.height/2 - stick.offsetHeight/2) + 'px';
+  }
+  resetStick();
+
+  function getCenter() {
+    var rect = joy.getBoundingClientRect();
+    return { x: rect.left + rect.width/2, y: rect.top + rect.height/2, w: rect.width };
+  }
+
+  function move(e) {
+    var c = getCenter();
+    var dx = e.clientX - c.x;
+    var dy = e.clientY - c.y;
+    var len = Math.hypot(dx, dy);
+    var max = c.w * 0.35;
+    if (len > max) { dx = dx/len*max; dy = dy/len*max; }
+    stick.style.left = (c.w/2 - stick.offsetWidth/2 + dx) + 'px';
+    stick.style.top = (c.w/2 - stick.offsetHeight/2 + dy) + 'px';
+    if (len > 10) {
+      var newAngle = Math.atan2(dy, dx);
+      if (hasDirection) {
+        var diff = newAngle - lastAngle;
+        while (diff > Math.PI) diff -= Math.PI*2;
+        while (diff < -Math.PI) diff += Math.PI*2;
+        var maxTurn = 0.785;
+        if (diff > maxTurn) newAngle = lastAngle + maxTurn;
+        else if (diff < -maxTurn) newAngle = lastAngle - maxTurn;
+      }
+      lastAngle = newAngle;
+      hasDirection = true;
+      changeDirection(newAngle);
+    }
+  }
+
+  joy.addEventListener('pointerdown', function(e) {
+    joyDown = true;
+    joyPointerId = e.pointerId;
+    try { joy.setPointerCapture(e.pointerId); } catch(ex) {}
+    move(e);
+  });
+  joy.addEventListener('pointermove', function(e) {
+    if (joyDown && e.pointerId === joyPointerId) move(e);
+  });
+  function release(e) {
+    if (e && e.pointerId !== joyPointerId) return;
+    joyDown = false;
+    joyPointerId = null;
+    resetStick();
+    hasDirection = false;
+  }
+  joy.addEventListener('pointerup', release);
+  joy.addEventListener('pointercancel', release);
+  joy.addEventListener('lostpointercapture', release);
+}
+
+function setupKeyboard() {
+  if (keyboardReady) return;
+  keyboardReady = true;
+  window.addEventListener('keydown', function(e) {
+    // Admin panel shortcut: ~ atau `
+    if (e.key === '`' || e.key === '~') {
+      e.preventDefault();
+      window.SnakeMP.btn('toggleAdmin');
+      return;
+    }
+    if (e.key === 'Escape') {
+      var ap = $('adminPanel');
+      if (ap && ap.classList.contains('show')) {
+        window.SnakeMP.btn('closeAdmin');
+      }
+      return;
+    }
+    if (!running) return;
+    var keys = {
+      ArrowUp: -Math.PI/2, w: -Math.PI/2, W: -Math.PI/2,
+      ArrowDown: Math.PI/2, s: Math.PI/2, S: Math.PI/2,
+      ArrowLeft: Math.PI, a: Math.PI, A: Math.PI,
+      ArrowRight: 0, d: 0, D: 0,
+    };
+    if (keys[e.key] !== undefined) {
+      e.preventDefault();
+      lastAngle = keys[e.key];
+      hasDirection = true;
+      changeDirection(keys[e.key]);
+    }
+  });
+}
+
+// ============================================================
+// SOLO
+// ============================================================
+function soloGame() {
+  saveProfile();
+  closePeer();
+  solo = true;
+  host = true;
+  myId = 'solo';
+  players = {};
+  players[myId] = newPlayer(myId, myName, myColor, false);
+  if (botsEnabled) {
+    for (var i = 0; i < 3; i++) addBot('bot');
+  }
+  foods = [];
+  for (var i=0;i<100;i++) foods.push(makeFood());
+  beginGame();
+}
+
+function addBotFromLobby() {
+  if (!host) return;
+  if (Object.keys(players).length >= 12) {
+    setLobbyStatus('Room penuh (max 12).', 'err');
+    return;
+  }
+  var b = addBot('bot');
+  if (b) {
+    updateMembers();
+    broadcastPlayers();
+    toast('🤖 ' + b.name + ' bergabung!');
+  }
+}
+
+function exitGame() {
+  running = false;
+  closePeer();
+  $('game').classList.add('hidden');
+  $('waiting').classList.add('hidden');
+  $('menu').classList.remove('hidden');
+  $('joinButton').disabled = false;
+  $('hostButton').disabled = false;
+  $('startButton').classList.remove('hidden');
+  $('addBotBtn').classList.remove('hidden');
+  $('dead').classList.remove('show');
+  $('adminPanel').classList.remove('show');
+  setStatus('Ready to battle');
+}
+
+// ============================================================
+// MANUAL RESPAWN
+// ============================================================
+function respawn() {
+  $('dead').classList.remove('show');
+  if (host || solo) {
+    var p = players[myId];
+    if (p) {
+      p.alive = true; p.score = 0; p.length = 20; p.body = [];
+      p.x = rand(200, WORLD-200); p.y = rand(200, WORLD-200);
+      p.angle = rand(0, Math.PI*2);
+    }
+  } else if (connections[0] && connections[0].open) {
+    connections[0].send({ type:'respawn' });
+  }
+  toast('⚔ RESPAWN!');
+}
+
+// ============================================================
+// ADMIN / CHEAT FUNCTIONS
+// ============================================================
+function setupCheatToggles() {
+  var toggles = [
+    { id: 'cheatGod',   key: 'god' },
+    { id: 'cheatGhost', key: 'ghost' },
+    { id: 'cheatSpeed', key: 'speed' },
+    { id: 'cheatAuto',  key: 'auto' },
+    { id: 'cheatGiant', key: 'giant' },
+  ];
+  toggles.forEach(function(t) {
+    var el = $(t.id);
+    if (!el) return;
+    el.addEventListener('click', function() {
+      cheat[t.key] = !cheat[t.key];
+      el.classList.toggle('on', cheat[t.key]);
+      updateCheatStatus();
+    });
+  });
+}
+
+function updateCheatStatus() {
+  var el = $('cheatStatus'); if (!el) return;
+  var active = [];
+  if (cheat.god) active.push('GOD');
+  if (cheat.ghost) active.push('GHOST');
+  if (cheat.speed) active.push('SPEED×2');
+  if (cheat.auto) active.push('AUTO');
+  if (cheat.giant) active.push('GIANT');
+  if (cheat.invincibleUntil > performance.now()) active.push('INVINCIBLE');
+  el.textContent = active.length ? active.join(' · ') : 'Ready';
+}
+
+function toggleAdmin() {
+  var panel = $('adminPanel');
+  if (!panel) return;
+  panel.classList.toggle('show');
+  if (panel.classList.contains('show')) {
+    updateCheatStatus();
+  }
+}
+
+function closeAdmin() {
+  var panel = $('adminPanel');
+  if (panel) panel.classList.remove('show');
+}
+
+function cheatAddScore() {
+  var inp = $('scoreInput');
+  var val = parseInt(inp.value, 10) || 100;
+  var me = players[myId];
+  if (me) {
+    me.score += val;
+    toast('+ ' + val + ' score');
+    updateCheatStatus();
+  }
+}
+
+function cheatSetScore() {
+  var inp = $('scoreInput');
+  var val = parseInt(inp.value, 10) || 100;
+  var me = players[myId];
+  if (me) {
+    me.score = val;
+    toast('Score = ' + val);
+  }
+}
+
+function cheatSpawnFood() {
+  if (!host && !solo) {
+    toast('Hanya host yang bisa spawn food');
+    return;
+  }
+  for (var i = 0; i < 50; i++) foods.push(makeFood());
+  while (foods.length > 350) foods.shift();
+  toast('🍎 +50 food spawned');
+}
+
+function cheatSpawnBot() {
+  if (!host && !solo) {
+    toast('Hanya host yang bisa spawn bot');
+    return;
+  }
+  var b = addBot('cheatbot');
+  if (b) {
+    toast('🤖 ' + b.name + ' spawned');
+  } else {
+    toast('Bot maksimal (8)');
+  }
+}
+
+function cheatKillAll() {
+  if (!host && !solo) {
+    toast('Hanya host yang bisa kill');
+    return;
+  }
+  var count = 0;
+  Object.values(players).forEach(function(p) {
+    if (p.isBot && p.alive) {
+      p.alive = false;
+      dropFruitFromDeath(p);
+      count++;
+    }
+  });
+  toast('💀 ' + count + ' bot killed');
+}
+
+function cheatTeleport() {
+  var me = players[myId];
+  if (!me) return;
+  me.x = rand(200, WORLD-200);
+  me.y = rand(200, WORLD-200);
+  me.angle = rand(0, Math.PI*2);
+  me.body = [];
+  toast('🌀 Teleported');
+}
+
+function cheatInvincible() {
+  cheat.invincibleUntil = performance.now() + 5000;
+  toast('⏱️ Invincible 5 detik');
+  updateCheatStatus();
+  setTimeout(updateCheatStatus, 5100);
+}
+
+// ============================================================
+// BUTTON ACTIONS
+// ============================================================
+var actions = {
+  hostButton: function() {
+    loadPeer().then(createRoom).catch(function() {
+      setStatus('PeerJS gagal dimuat.', 'err');
+      $('hostButton').disabled = false;
+    });
+  },
+  showJoin: function() {
+    var box = $('joinBox');
+    box.classList.toggle('hidden');
+    if (!box.classList.contains('hidden')) $('roomInput').focus();
+  },
+  joinButton: function() {
+    loadPeer().then(joinRoom).catch(function() {
+      setStatus('PeerJS gagal dimuat.', 'err');
+      $('joinButton').disabled = false;
+    });
+  },
+  soloButton: soloGame,
+  startButton: startBattle,
+  addBotBtn: addBotFromLobby,
+  leaveLobby: exitGame,
+  exit: exitGame,
+  respawnBtn: respawn,
+  copyCode: function() {
+    var code = $('roomCode').textContent;
+    if (navigator.clipboard && navigator.clipboard.writeText) {
+      navigator.clipboard.writeText(code).then(function() {
+        setLobbyStatus('Kode dicopy: ' + code, 'ok');
+        toast('✅ ' + code);
+      }).catch(function() { fallbackCopy(code); });
+    } else fallbackCopy(code);
+  },
+  toggleAdmin: toggleAdmin,
+  closeAdmin: closeAdmin,
+  cheatAddScore: cheatAddScore,
+  cheatSetScore: cheatSetScore,
+  cheatSpawnFood: cheatSpawnFood,
+  cheatSpawnBot: cheatSpawnBot,
+  cheatKillAll: cheatKillAll,
+  cheatTeleport: cheatTeleport,
+  cheatInvincible: cheatInvincible,
+};
+
+function fallbackCopy(text) {
+  var ta = document.createElement('textarea');
+  ta.value = text; ta.style.position = 'fixed'; ta.style.left = '-9999px';
+  document.body.appendChild(ta); ta.select();
+  try { document.execCommand('copy'); toast('✅ ' + text); }
+  catch(e) { toast(text, 3000); }
+  document.body.removeChild(ta);
+}
+
+window.SnakeMP.btn = function(id) {
+  try {
+    if (actions[id]) {
+      actions[id]();
+    } else {
+      console.warn('Unknown action:', id);
+    }
+  } catch(e) {
+    console.error('Action error:', e);
+    toast('❌ ' + e.message);
+  }
+};
+
+// ============================================================
+// ADMIN PANEL ACCESS — tap logo 5x, atau hotspot, atau tombol ~
+// ============================================================
+function setupAdminAccess() {
+  // Tap logo 5x dalam 2 detik
+  var logoTap = $('logoTap');
+  if (logoTap) {
+    var tapCount = 0;
+    var tapTimer = null;
+    logoTap.addEventListener('click', function() {
+      tapCount++;
+      clearTimeout(tapTimer);
+      if (tapCount >= 5) {
+        tapCount = 0;
+        toggleAdmin();
+      }
+      tapTimer = setTimeout(function() { tapCount = 0; }, 2000);
+    });
+  }
+}
+
+function init() {
+  buildColorPicker();
+  setupBotToggle();
+  setupCheatToggles();
+  setupAdminAccess();
+  console.log('⚔ Samurai Snake ready — self-collision OFF, manual respawn, drop fruit, admin panel');
+}
+if (document.readyState === 'loading') {
+  document.addEventListener('DOMContentLoaded', init);
+} else {
+  init();
+}
+
+})();
+</script>
+</body>
+</html>
